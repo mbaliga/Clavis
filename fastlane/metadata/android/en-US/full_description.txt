@@ -1,0 +1,28 @@
+Clavis is one person's experiment in learning nine languages at once: Spanish, French, Italian, German, Dutch, Japanese, Korean, Chinese and Arabic, bridged through English. It is not a validated course, it will not get you far in six weeks, it does not score pronunciation, and it is not built for children or classrooms. It has no account, no ads, no analytics and no crash upload, and it keeps your learning record on your phone.
+
+HOW IT WORKS
+• Read: short scenes from the open-source webcomic Pepper&Carrot by David Revoy (CC BY 4.0), lettered in the language you are working on, with the English one tap away.
+• Recall: a word you have met is hidden in a real speech balloon and you answer from memory. Other rounds ask you to read a new balloon, to react to an echo of a word you met earlier, or to answer "Which language is this?". A missed word comes back in ten minutes.
+• Schedule: reviews are timed by FSRS-5, an open spaced-repetition scheduler. You set how firmly words should stick, how many new words per language per day, and how many encounters make a session.
+• Check: a short yes/no test per language, with invented words mixed in, so words you already know do not arrive as new.
+• Paths: a small fan of next steps, each with its reason, that you can take yourself.
+
+WHAT ELSE IS IN IT
+• Cosmos: every word you have touched as a map of dots. A word card shows its reading, its IPA, where it comes from (Wiktionary and EtymDB, with the source shown) and your own memory of it.
+• Reading across a family: by default one language per family is set to speaking and its siblings to reading. Turning on a second speaking language in a family shows a cited warning first.
+• Letters: primers for Japanese, Korean, Chinese and Arabic scripts.
+• Story: read the comic page by page with no questions.
+• Your texts: import a .txt, .srt or .lrc file, or paste text, and see which of its words you already know. Files stay on the device.
+• Sentences: example sentences from Tatoeba, with English on tap, ordered so the ones you can almost read come first.
+• Voices: a recording from Wikimedia Commons or Tatoeba plays only when you tap it, and is downloaded then. Otherwise the app uses your phone's own text-to-speech voice, if one is installed for that language, and says which it used.
+• Progress is the share of the comic you can read unaided: a balloon counts when at least 95 of every 100 of its words are ones you hold or are presumed to know.
+• Light and dark themes.
+
+COVERAGE IS UNEVEN
+The comic exists in different numbers of languages and episodes. Spanish, French, German, Dutch, Japanese and Chinese have all 39 episodes the app ships (Italian 38); Korean has about a third of the scenes, and Arabic only 8 episodes. The app shows the real counts and marks thin languages. Seven more languages found in the comic (Portuguese, Latin, Russian, Polish, Ukrainian, Turkish, Hindi) can be turned on in Languages; Hindi has only 16 scenes.
+
+YOUR DATA
+Your enabled languages, cards, review log, test results and settings are one file in the app's private storage. The only time the app uses the network is when you tap to play a recording: it then fetches that single public file over HTTPS from Wikimedia Commons or Tatoeba, which can see your IP address and which recording you asked for. Nothing runs in the background. Export copies your record to the clipboard as text and Import reads it back from a text box. Reset everything erases it. Android cloud backup does not include the record.
+
+EVIDENCE AND LICENCES
+The app cites the research behind its design choices, including the research that argues against them, in its Evidence and credits screen. Content is limited to CC0, CC BY and CC BY-SA material: Pepper&Carrot and its translators, wordfreq, Wiktionary, EtymDB, Tatoeba and Wikimedia Commons recordings, each named in the app. The code is open source under the Apache License 2.0 at github.com/mbaliga/Clavis.
