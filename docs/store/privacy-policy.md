@@ -9,7 +9,7 @@
 
 **Last updated: 29 November 2026**
 
-Clavis is a language-learning app for Android (package `io.github.mbaliga.clavis`), made by A System of Cells. It
+Clavis is a language-learning app for Android (package `com.asoc.clavis`), made by A System of Cells. It
 teaches several languages at once from an open-source comic, with spaced-repetition review. This policy says exactly
 what the app does with data.
 

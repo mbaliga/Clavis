@@ -11,7 +11,7 @@
 
 | | |
 |---|---|
-| applicationId | `io.github.mbaliga.clavis` (permanent once published; the debug build adds `.debug`) |
+| applicationId | `com.asoc.clavis` (permanent once published; the debug build adds `.debug`) |
 | Version | `0.1.0-rc.1`, versionCode **`100`** (`gradle/version.gradle.kts`: MAJOR*10000 + MINOR*100 + PATCH) |
 | minSdk / targetSdk / compileSdk | `26` / `36` / `36` (`gradle/libs.versions.toml`) |
 | Category | **Education** (not in `HOUSE_DEFAULTS.md` 4.1; chosen here) |
@@ -58,7 +58,7 @@ The website URL above is a proposal in the same house pattern; confirm it too.
 | # | Question | Notes |
 |---|---|---|
 | O1 | Keep the name Clavis, or rename? | Blocker 1. |
-| O2 | applicationId `io.github.mbaliga.clavis` or the house pattern `com.asoc.<slug>` (csapp uses `com.asoc.ping`)? | Permanent once published. `io.github.` ties the id to a GitHub namespace rather than the publisher. The brief for this listing fixed the current id; this is a flag, not a change. |
+| O2 | applicationId | Resolved 2026-11-29: the owner chose the house pattern, so the id is now `com.asoc.clavis` (was `io.github.mbaliga.clavis`). It is permanent once published. The Kotlin package and `namespace` are unchanged. |
 | O3 | Data safety answer for the tap-to-play download (next section). | The most consequential answer in the form. |
 | O4 | Public listing, closed test only, or internal. | Google requires a personal account created after 2023-11-13 to run a closed test with 12 testers for 14 days before production access (as recorded in the csapp sheet, fetched 2026-11-04; re-check). Account type is not recorded anywhere I read. |
 | O5 | Target audience: confirm **18 and over**. | `docs/STORE-LISTING.md` and `docs/04-personas.md` say not for children or classrooms. The comic is a cartoon fantasy webcomic; an Education app with an 18+ audience is allowed but unusual. |

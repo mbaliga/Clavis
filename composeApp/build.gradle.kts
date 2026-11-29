@@ -120,7 +120,7 @@ android {
     compileSdk = libs.versions.android.compileSdk.get().toInt()
 
     defaultConfig {
-        applicationId = "io.github.mbaliga.clavis"
+        applicationId = "com.asoc.clavis"
         minSdk = libs.versions.android.minSdk.get().toInt()
         targetSdk = libs.versions.android.targetSdk.get().toInt()
         // versionCode/versionName are set exclusively by the androidComponents.onVariants block
@@ -229,7 +229,7 @@ compose.desktop {
                 iconFile.set(project.file("src/desktopMain/resources/icons/clavis.png"))
             }
             macOS {
-                bundleID = "io.github.mbaliga.clavis"
+                bundleID = "com.asoc.clavis"
                 dockName = "Clavis"
                 iconFile.set(project.file("src/desktopMain/resources/icons/clavis.icns"))
             }
