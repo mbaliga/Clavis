@@ -28,6 +28,9 @@ import kotlin.test.assertTrue
 @OptIn(ExperimentalTestApi::class, ExperimentalResourceApi::class)
 class RecordFilesTest {
 
+    /** Wide enough for the side rail: on a phone the floating dock covers the row `performScrollTo` stops at. */
+    private val WIDE = Size(1280f, 1000f)
+
     private class FakeFiles : BackupFiles {
         var saved: Pair<String, String>? = null
         var toOpen: String? = null
@@ -47,7 +50,7 @@ class RecordFilesTest {
     private fun onboarded(dir: File, files: BackupFiles?) = store(dir, files).also { it.state.onboarded = true; it.state.ob = 4; it.save(); it.flushSaves() }
 
     @Test
-    fun savingAndOpeningAFileCarriesTheRecordAcross() = runSkikoComposeUiTest(size = Size(412f, 1400f)) {
+    fun savingAndOpeningAFileCarriesTheRecordAcross() = runSkikoComposeUiTest(size = WIDE) {
         val files = FakeFiles()
         val a = onboarded(TestBoot.tempDir(), files)
         a.state.pin = "fr"; a.state.view = "set"; a.save()
@@ -102,7 +105,7 @@ class RecordFilesTest {
         s.flushSaves()
         kept.writeText(good)
         val again = store(dir, null)
-        assertEquals(kept.path, again.current.unreadableCopy)
+        assertEquals(kept, File(assertNotNull(again.current.unreadableCopy))) // as files: Windows accepts either slash
         again.retryUnreadableCopy()
         assertEquals("it", again.state.pin)
         assertNull(again.current.unreadableCopy)
@@ -111,7 +114,7 @@ class RecordFilesTest {
     }
 
     @Test
-    fun withoutAFilePickerTheTextRouteIsShownAtOnce() = runSkikoComposeUiTest(size = Size(412f, 1400f)) {
+    fun withoutAFilePickerTheTextRouteIsShownAtOnce() = runSkikoComposeUiTest(size = WIDE) {
         val s = onboarded(TestBoot.tempDir(), null).also { it.state.view = "set" }
         setContent { ClavisApp(s, darkOverride = false) }
         onNodeWithTag("backup-save").assertDoesNotExist()
