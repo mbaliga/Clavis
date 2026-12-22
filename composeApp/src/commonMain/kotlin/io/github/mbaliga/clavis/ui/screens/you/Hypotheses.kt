@@ -97,7 +97,7 @@ object Hypotheses {
             "Words with a held relative in another lane cost less to acquire than words without one.",
             lines, "Equal cost, or more lapses for related words, would mean the links are interfering rather than helping.",
             listOf(7, 9), enough,
-            note = "Relatives are classified against today's record, not at the first meeting — this build does not store `card.cog` yet.",
+            note = "Relatives are judged by today's record, not by what you knew when you first met the word.",
         )
     }
 
@@ -113,7 +113,7 @@ object Hypotheses {
             ),
             "No difference — or worse form recall for origin-shown words — would mean the story is stealing attention from the word.",
             listOf(25, 26), enough = false,
-            note = "This build does not yet record when an origin was first shown to you (`originShown`), so the two groups cannot be separated honestly.",
+            note = "Clavis does not record when an origin was first shown to you, so the two groups cannot be told apart.",
         )
     }
 
@@ -130,7 +130,7 @@ object Hypotheses {
             ),
             "Predictions that don't come true, or a fan you never use, would mean the graph is not a curriculum.",
             listOf(10, 11), enough = false,
-            note = "This build keeps only the last 12 branches (`pathLog`); the uncapped `branchLog` with predicted and realised counts is not recorded yet.",
+            note = "Only the last 12 branches are kept, so what came true of each promise is not counted.",
         )
     }
 

@@ -24,6 +24,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -51,11 +52,17 @@ import io.github.mbaliga.clavis.ui.components.QuietButton
 import io.github.mbaliga.clavis.ui.components.Segmented
 import io.github.mbaliga.clavis.ui.components.SettingRow
 import io.github.mbaliga.clavis.ui.components.SoftCard
+import io.github.mbaliga.clavis.ui.components.UnreadableRecordCard
 import io.github.mbaliga.clavis.ui.components.tagged
+import io.github.mbaliga.clavis.ui.nav.LocalCompact
 import io.github.mbaliga.clavis.ui.nav.ScreenTopBar
 import io.github.mbaliga.clavis.ui.screens.learn.laneColour
 import io.github.mbaliga.clavis.ui.theme.ClavisTheme
 import io.github.mbaliga.clavis.ui.theme.ThemeMode
+import kotlinx.coroutines.launch
+import kotlinx.datetime.Instant
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
 
 /** One row of the keyboard map: the keys, then what they do. Mirrors `handleKey` in ClavisApp.kt; keep the two together. */
 data class KeyBinding(val keys: String, val does: String)
@@ -63,7 +70,7 @@ data class KeyBinding(val keys: String, val does: String)
 val KEYBOARD_MAP: List<KeyBinding> = listOf(
     KeyBinding("1 2 3 4 5", "go to a main view"),
     KeyBinding("Ctrl/Cmd ,", "open Settings"),
-    KeyBinding("Esc", "back to Learn, or stop a session"),
+    KeyBinding("Esc", "go back, or stop a session"),
     KeyBinding("Space / Enter", "start a session; continue after an answer; finish a read"),
     KeyBinding("1 2 3", "choose an answer option"),
     KeyBinding("P", "show the full comic page"),
@@ -73,7 +80,7 @@ val KEYBOARD_MAP: List<KeyBinding> = listOf(
 )
 
 const val ABOUT_COPY =
-    "Voices come from a downloaded voice or your device. Everything stays on this device — there is no server and nothing is sent anywhere. The evidence behind every design choice, the materials and their licences, and a glossary live in Evidence & credits."
+    "Voices come from your device. What you learn stays on this device: there is no account and no server. The one thing Clavis fetches is a recording you tap to play, from Wikimedia Commons or Tatoeba. The evidence behind every design choice, the materials and their licences, and a glossary live in Evidence & credits."
 const val FAMILY_WARNING_TITLE = "Two speaking languages in one family"
 const val FAMILY_WARNING =
     "Producing two sibling languages early breeds blends — reading across a family is cheap, speaking two of its members at once is not [9][6]. You can still turn it on; Clavis will record any mix-ups it sees."
@@ -89,6 +96,7 @@ fun SettingsScreen(store: ClavisStore, ui: UiState) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).tagged("settings")) {
         ScreenTopBar(store, "settings")
         H2("Settings")
+        UnreadableRecordCard(store, ui)
 
         SoftCard {
             Eyebrow("Languages")
@@ -97,7 +105,7 @@ fun SettingsScreen(store: ClavisStore, ui: UiState) {
                 val l = info.iso
                 LaneRow(
                     name = info.name, colour = laneColour(store, l), mode = store.state.laneMode(l),
-                    meta = "${store.sceneCount(l)} bubbles · ${store.family(l)} family" + if (store.state.tests[l.code] == null) " · untested" else "",
+                    meta = "${store.sceneCount(l)} bubbles · ${store.family(l)} family" + if (store.state.tests[l.code] == null) " · not checked" else "",
                     onMode = { mode -> setLaneWithFamilyGuard(store, l, info.family, mode) },
                     testTagPrefix = "lane-${l.code}",
                 )
@@ -123,7 +131,7 @@ fun SettingsScreen(store: ClavisStore, ui: UiState) {
                 onSelect = { store.setTheme(when (it) { 0 -> ThemeMode.SYSTEM; 1 -> ThemeMode.LIGHT; else -> ThemeMode.DARK }) },
                 groupLabel = "Appearance", testTagPrefix = "theme",
             )
-            Text("Language of the interface: English (more later).", style = t.small, color = p.ink2, modifier = Modifier.padding(top = 8.dp))
+            Text("The interface is in English.", style = t.small, color = p.ink2, modifier = Modifier.padding(top = 8.dp))
         }
 
         SoftCard {
@@ -140,12 +148,13 @@ fun SettingsScreen(store: ClavisStore, ui: UiState) {
                     if (provider != null) Text(provider, style = t.small, color = p.ink2)
                 }
             }
-            Text("Voices are never downloaded without your say-so; this build has no download yet. Arabic, Japanese and Korean rely on your device's own voices.", style = t.small, color = p.ink2, modifier = Modifier.padding(top = 8.dp))
+            Text("Clavis speaks with the voices installed on your device. Recordings of some words are downloaded when you tap them, never before.", style = t.small, color = p.ink2, modifier = Modifier.padding(top = 8.dp))
         }
 
         YourDataCard(store)
 
-        SoftCard(Modifier.tagged("keyboard-help")) {
+        // USABILITY U18: only where a keyboard is likely; on a phone the list would be noise
+        if (!LocalCompact.current) SoftCard(Modifier.tagged("keyboard-help")) {
             Eyebrow("Keyboard")
             for (b in KEYBOARD_MAP) {
                 Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.Top) {
@@ -153,7 +162,6 @@ fun SettingsScreen(store: ClavisStore, ui: UiState) {
                     Text(b.does, style = t.small, color = p.ink2, modifier = Modifier.weight(1f))
                 }
             }
-            Text("Works wherever a hardware keyboard is attached.", style = t.small, color = p.ink3, modifier = Modifier.padding(top = 6.dp))
         }
 
         SoftCard {
@@ -237,30 +245,57 @@ private fun ToggleRow(label: String, sub: String, on: Boolean, tag: String, onTo
     }
 }
 
-/** `Your data` (template L2317–2325): a text field + Export (to clipboard) / Import (from the field). */
+/**
+ * `Your data`: the record as a file the person places and picks. The web build's text field stays
+ * behind [Copy.BACKUP_AS_TEXT] (and is all there is where the platform has no file picker): it is
+ * the only way to bring a record over from the web build.
+ */
 @Composable
 fun YourDataCard(store: ClavisStore) {
     val p = ClavisTheme.palette
     val t = ClavisTheme.type
-    val clipboard = LocalClipboardManager.current
-    var text by remember { mutableStateOf("") }
+    val scope = rememberCoroutineScope()
+    val files = store.services.backup != null
+    var asText by remember { mutableStateOf(false) }
     SoftCard {
         Eyebrow(Copy.YOUR_DATA)
-        Text("Everything lives on this device. Copy the text to back up or move devices; paste it back to restore.", style = t.small, color = p.ink2)
-        OutlinedTextField(
-            value = text, onValueChange = { text = it }, minLines = 3, maxLines = 6,
-            textStyle = t.tiny.copy(fontFamily = ClavisTheme.fonts.mono),
-            keyboardOptions = KeyboardOptions.Default,
-            colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = p.accent, unfocusedBorderColor = p.line, focusedTextColor = p.ink, unfocusedTextColor = p.ink),
-            modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp).tagged("data-field"),
-        )
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            QuietButton(Copy.EXPORT, onClick = {
-                // to the clipboard only: the whole learner document in the field made a phone crawl (usability review)
-                clipboard.setText(AnnotatedString(store.exportJson()))
-                store.toast(Copy.COPIED)
-            }, modifier = Modifier.weight(1f), testTag = "export")
-            QuietButton(Copy.IMPORT, onClick = { if (store.importJson(text)) text = "" }, modifier = Modifier.weight(1f), testTag = "import")
+        if (files) {
+            Text(Copy.DATA_COPY, style = t.small, color = p.ink2)
+            Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                QuietButton(Copy.BACKUP_SAVE, onClick = { scope.launch { store.saveBackup(dayStamp(store.now)) } }, modifier = Modifier.weight(1f), testTag = "backup-save")
+                QuietButton(Copy.BACKUP_OPEN, onClick = { scope.launch { store.openBackup() } }, modifier = Modifier.weight(1f), testTag = "backup-open")
+            }
+            if (!asText) LinkButton(Copy.BACKUP_AS_TEXT, onClick = { asText = true }, testTag = "backup-as-text")
         }
+        if (!files || asText) RecordAsText(store)
+    }
+}
+
+/** `2026-12-22`, for a file name. */
+private fun dayStamp(t: Long): String = Instant.fromEpochMilliseconds(t).toLocalDateTime(TimeZone.currentSystemDefault()).date.toString()
+
+/** A text field + Export (to the clipboard) / Import (from the field), as in the web build (template L2317–2325). */
+@Composable
+private fun RecordAsText(store: ClavisStore) {
+    val p = ClavisTheme.palette
+    val t = ClavisTheme.type
+    val clipboard = LocalClipboardManager.current
+    var text by remember { mutableStateOf("") }
+    Text(Copy.DATA_TEXT_COPY, style = t.small, color = p.ink2, modifier = Modifier.padding(top = 8.dp))
+    OutlinedTextField(
+        value = text, onValueChange = { text = it }, minLines = 3, maxLines = 6,
+        textStyle = t.tiny.copy(fontFamily = ClavisTheme.fonts.mono),
+        keyboardOptions = KeyboardOptions.Default,
+        colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = p.accent, unfocusedBorderColor = p.line, focusedTextColor = p.ink, unfocusedTextColor = p.ink),
+        modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp).tagged("data-field"),
+    )
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        QuietButton(Copy.EXPORT, onClick = {
+            // to the clipboard only: the whole learner document in the field made a phone crawl (usability review)
+            val json = store.exportJson()
+            if (store.services.backup != null && json.length > Copy.CLIPBOARD_MAX) store.toast(Copy.TOO_LONG_TO_COPY)
+            else { clipboard.setText(AnnotatedString(json)); store.toast(Copy.COPIED) }
+        }, modifier = Modifier.weight(1f), testTag = "export")
+        QuietButton(Copy.IMPORT, onClick = { if (store.importJson(text)) text = "" }, modifier = Modifier.weight(1f), testTag = "import")
     }
 }

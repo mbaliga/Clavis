@@ -46,10 +46,19 @@ class FsrsTest {
 
     @Test
     fun versionSeedIsPresent() {
-        assertEquals("0.1.0-rc.1", ClavisVersion.NAME)
-        // CODE follows gradle/version.gradle.kts: MAJOR·10000 + MINOR·100 + PATCH of NAME (a pre-release shares its final's code).
-        val (major, minor, patch) = ClavisVersion.NAME.substringBefore('-').split('.').map { it.toInt() }
-        assertEquals(major * 10_000 + minor * 100 + patch, ClavisVersion.CODE)
+        assertEquals("0.1.0-rc.2", ClavisVersion.NAME)
+        // the same rule as gradle/version.gradle.kts, whose number the build puts in the APK
+        assertEquals(ClavisVersion.codeOf(ClavisVersion.NAME), ClavisVersion.CODE)
         assertTrue(platformName().isNotBlank())
+    }
+
+    @Test
+    fun everyCandidateHasItsOwnCodeBelowItsFinal() {
+        val inOrder = listOf("0.1.0-alpha.1", "0.1.0-beta.1", "0.1.0-beta.29", "0.1.0-rc.1", "0.1.0-rc.2", "0.1.0", "0.1.1-rc.1", "0.1.1", "0.2.0-alpha.1", "1.0.0")
+        assertEquals(inOrder, inOrder.sortedBy { ClavisVersion.codeOf(it) })
+        assertEquals(inOrder.size, inOrder.map { ClavisVersion.codeOf(it) }.toSet().size)
+        assertEquals(10_062, ClavisVersion.codeOf("0.1.0-rc.2"))
+        assertEquals(1_040_799, ClavisVersion.codeOf("1.4.7"))
+        assertFailsWith<IllegalArgumentException> { ClavisVersion.codeOf("0.1") }
     }
 }

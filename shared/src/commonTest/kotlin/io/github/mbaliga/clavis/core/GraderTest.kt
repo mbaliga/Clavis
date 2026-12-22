@@ -260,6 +260,6 @@ class GraderTest {
         val es = m.rows.first { it.l == Fx.ES }
         assertEquals("the top ~2,000", es.assumes); assertEquals(0.5, es.recall); assertEquals(3, es.mixUps); assertTrue(es.tested)
         val fr = m.rows.first { it.l == Fx.FR }
-        assertEquals("nothing — untested", fr.assumes); assertNull(fr.recall); assertEquals(0, fr.mixUps)
+        assertEquals("nothing: not checked", fr.assumes); assertNull(fr.recall); assertEquals(0, fr.mixUps)
     }
 }

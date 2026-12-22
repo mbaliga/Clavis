@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -55,7 +56,8 @@ fun AudioRow(
             recording -> {
                 val url = audioUrl!!
                 val busy = url in ui.clipBusy
-                val cached = url in ui.clipsReady || store.clipCached(url)
+                val fetched = url in ui.clipsReady
+                val cached = remember(url, fetched) { fetched || store.clipCached(url) } // one look at the disk per recording, not one per commit
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     QuietButton(
                         when { busy -> CosmosCopy.DOWNLOADING; cached -> CosmosCopy.PLAY; else -> CosmosCopy.DOWNLOAD_RECORDING },

@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
     <!-- Offline-first (D-13). INTERNET is used by exactly one path: a recording (Commons / Tatoeba)
          the learner explicitly taps to download; nothing else in the app opens a socket. -->
@@ -21,13 +22,17 @@
         android:roundIcon="@mipmap/ic_launcher_round"
         android:label="@string/app_name"
         android:supportsRtl="true"
-        android:theme="@style/Theme.Clavis">
+        android:enableOnBackInvokedCallback="true"
+        android:theme="@style/Theme.Clavis"
+        tools:targetApi="33">
 
+        <!-- Compose handles every configuration change listed, so a rotation, a font-size or language change, or a
+             plugged-in keyboard never reloads the packs or ends the session on screen. -->
         <activity
             android:name=".MainActivity"
             android:exported="true"
             android:resizeableActivity="true"
-            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|uiMode|smallestScreenSize"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|density|fontScale|keyboard|keyboardHidden|navigation|uiMode|locale|layoutDirection"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />

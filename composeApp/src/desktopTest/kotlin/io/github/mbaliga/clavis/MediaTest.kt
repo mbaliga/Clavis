@@ -91,6 +91,13 @@ class MediaTest {
         waitUntil(timeoutMillis = 30_000) { onAllNodesWithTagPrefix("sentence-row-0").fetchSemanticsNodes().isNotEmpty() }
         onNodeWithTag("sentence-text-0").assertTextContains(ranked[0].s.text)
         onNodeWithTag("sentence-en-0").assertDoesNotExist()
+        assertTrue(onAllNodesWithTagPrefix("sentence-row-").fetchSemanticsNodes().size < 60, "the pack is not composed whole")
+        val key = store.engine.knowledgeKey(fr)
+        store.toast("x"); store.addMedia("t", fr, "txt", listOf("a")) // commits that change nothing the ranking reads
+        assertEquals(key, store.engine.knowledgeKey(fr))
+        store.state.cardsOf(fr)["zz"] = io.github.mbaliga.clavis.core.Card(last = 1, reps = 1, g = 3)
+        assertTrue(key != store.engine.knowledgeKey(fr), "a new card changes it")
+        store.state.cardsOf(fr).remove("zz")
         onNodeWithTag("sentence-text-0").performClick()
         waitForIdle()
         if (!ranked[0].s.en.isNullOrBlank()) onNodeWithTag("sentence-en-0").assertExists()

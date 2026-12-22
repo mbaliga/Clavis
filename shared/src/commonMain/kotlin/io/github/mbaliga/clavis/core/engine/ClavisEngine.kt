@@ -194,6 +194,16 @@ class ClavisEngine(
         return tok.zipf >= thr(l)
     }
 
+    /**
+     * Changes when what [isKnown] answers for [l] can have changed: a rating, a new card, a check. Lets a
+     * screen keep work that depends only on the known set across commits that do not touch it.
+     */
+    fun knowledgeKey(l: Lang): Int {
+        var h = thr(l).hashCode()
+        for ((lm, c) in cards(l)) h = 31 * h + (lm.hashCode() xor c.last.hashCode() xor (c.g * 31 + c.reps) xor (if (c.prov) 1 else 0))
+        return h
+    }
+
     override fun sceneStats(l: Lang, sc: Scene, now: Long): SceneStats {
         var known = 0
         var total = 0
@@ -234,11 +244,31 @@ class ClavisEngine(
 
     // ------------------------------------------------------------------ Selection (§3.4)
 
+    /** The form [lemma] takes where a cloze gaps it or an echo highlights it: its first occurrence in the line. */
+    private fun formIn(l: Lang, sceneId: Int, lemma: String): String? =
+        corpus.scene(sceneId).k[l]?.firstOrNull { it.lemma == lemma }?.surface?.lowercase()
+
+    /**
+     * The scenes of [lemma] whose form of the word has been on the learner's screen in this lane, by the
+     * record's reads and clozes. A lemma covers forms that look nothing alike (*ser*: "es", "fue"), and in
+     * the Spanish, French and German comic a third to a half of a word's other scenes use another form:
+     * without this, a learner who met "es" was asked to recall "fue", a word they had never been shown.
+     * Every scene when the record does not say (an old document, a trimmed log).
+     */
+    fun scenesInAFormShown(l: Lang, lemma: String): List<Int> {
+        val ids = corpus.byLemma[l]?.get(lemma).orEmpty()
+        if (ids.size < 2) return ids
+        val here = ids.toSet()
+        val met = state.log.mapNotNullTo(HashSet()) { e -> e.sc?.takeIf { e.l == l.code && it in here } }
+        val shown = met.flatMapTo(HashSet()) { id -> corpus.scene(id).k[l].orEmpty().filter { it.lemma == lemma }.map { it.surface.lowercase() } }
+        return if (shown.isEmpty()) ids else ids.filter { formIn(l, it, lemma) in shown }.ifEmpty { ids }
+    }
+
     override fun pickForLane(l: Lang, now: Long): Encounter? {
         val due = dueCards(l, now)
         if (due.isNotEmpty()) {
             val lm = due[0].first
-            val ids = corpus.byLemma[l]?.get(lm).orEmpty()
+            val ids = scenesInAFormShown(l, lm)
             if (ids.isNotEmpty()) {
                 val cands = ids.map { id -> val sc = corpus.scene(id); sc to sceneStats(l, sc, now) }
                 val sorted = cands.sortedWith(
@@ -349,7 +379,7 @@ class ClavisEngine(
             val mets = cards(l).entries.filter { (_, c) -> !c.prov && c.reps >= 1 && (now - c.last) > ECHO_MIN_MS_SINCE_LAST }
             if (mets.isEmpty()) continue
             for ((lm, _) in mets.shuffled(random).take(ECHO_LEMMA_SAMPLE)) {
-                val ids = corpus.byLemma[l]?.get(lm).orEmpty().filter { seenAt(it) == 0L } // never seen at all
+                val ids = scenesInAFormShown(l, lm).filter { seenAt(it) == 0L } // never seen at all, the word in a form that was
                 for (id in ids.shuffled(random).take(ECHO_SCENE_SAMPLE)) {
                     val sc = corpus.scene(id)
                     val st = sceneStats(l, sc, now)

@@ -108,7 +108,7 @@ fun StoryScreen(store: ClavisStore, ui: UiState) {
         val episodes = remember(lane) { store.engine.storyEpisodes(lane) }
         val ep = store.state.story.ep?.takeIf { it in episodes } ?: episodes.firstOrNull()
         if (ep == null) {
-            BodyText("Nothing to read in ${store.langName(lane)} yet.", Modifier.padding(vertical = 12.dp))
+            BodyText("There is nothing to read in ${store.langName(lane)}.", Modifier.padding(vertical = 12.dp))
             Spacer(Modifier.height(130.dp))
             return@Column
         }
@@ -130,7 +130,7 @@ fun StoryScreen(store: ClavisStore, ui: UiState) {
         Spacer(Modifier.height(12.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             QuietButton("${backArrow()} Page", onClick = { store.setStoryPage(pi - 1) }, enabled = pi > 0, modifier = Modifier.weight(1f), testTag = "story-prev")
-            PrimaryButton(Copy.DONE, onClick = { store.setView("learn") }, modifier = Modifier.weight(1f), testTag = "story-done")
+            PrimaryButton(Copy.DONE, onClick = store::back, modifier = Modifier.weight(1f), testTag = "story-done")
             QuietButton("Page ${forwardArrow()}", onClick = { store.setStoryPage(pi + 1) }, enabled = pi < pages.lastIndex, modifier = Modifier.weight(1f), testTag = "story-next")
         }
         Text(Copy.pageOfN(pi + 1, pages.size), style = t.small, color = p.ink2, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 8.dp).tagged("story-page-of"))

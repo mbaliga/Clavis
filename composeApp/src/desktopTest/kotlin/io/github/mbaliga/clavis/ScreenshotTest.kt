@@ -49,6 +49,9 @@ class ScreenshotTest {
 
     @Test fun onboardingStep1() = shoot(Screens.onboarding1)
 
+    @Test fun onboardingPicker() = shoot(Screens.onboardingPicker)
+    @Test fun sentences() = shoot(Screens.sentences)
+
     @Test fun settings() = shoot(Screens.settings)
 
     @Test fun you() = shoot(Screens.you)

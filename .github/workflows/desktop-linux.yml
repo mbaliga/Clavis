@@ -1,16 +1,13 @@
-# Linux desktop lane (docs/PORTING.md 6.3, LX1-LX3). EVIDENCE CLASS: CI-LANE-WRITTEN. Nothing in this file has run on a
-# hosted runner. The same commands HAVE been run on an x86_64 Linux container (STATUS.md section 10): createDistributable,
-# the tarball, test-install.sh against it, and smoke-launch.sh under Xvfb. The arm64 job and the Flatpak build are unrun.
+# Linux desktop lane: the packages a person installs, on x86-64 and arm64, built and started on every pull request.
 #
 #  linux           matrix: x86_64 (ubuntu-24.04) and arm64 (ubuntu-24.04-arm). Desktop tests, .deb, uber-jar, headless
 #                  jar smoke, app-image tarball + per-user install test, then the app-image launched under Xvfb
-#                  (alive after 20 s + a screenshot). Kept 3 days as an artifact. Nothing is uploaded to a Release here:
+#                  (alive after 20 s + a screenshot). Kept a week as an artifact. Nothing is uploaded to a Release here:
 #                  release.yml does that on a tag.
 #  flatpak         builds io.github.mbaliga.Clavis from the tarball above with flatpak-builder (x86_64 and arm64), runs
-#                  the metadata lint first, uploads the .flatpak bundle for 3 days. Flathub submission is an owner step.
+#                  the metadata lint first, uploads the .flatpak bundle for a week. Flathub submission is an owner step.
 #
-# Triggers: push/PR run only when the repository is public (arm64 and 7-GB-class hosted minutes are free on public
-# repos, plan OQ-20); workflow_dispatch always runs. Action pinning: full commit SHAs, as in ios.yml.
+# Triggers: push/PR run only when the repository is public (hosted minutes are free there); workflow_dispatch always runs. Action pinning: full commit SHAs, as in ios.yml.
 name: Desktop Linux
 
 on:
@@ -128,13 +125,23 @@ jobs:
           sudo apt-get install -y -qq xvfb imagemagick libgl1 libxtst6 libxi6 libxrender1 libfreetype6 libasound2t64
           bash packaging/linux/smoke-launch.sh "$(find composeApp/build/compose/binaries/main/app -mindepth 1 -maxdepth 1 -type d | head -1)" 20 "dist/clavis-launch-${{ matrix.arch }}.png"
 
+      # The package a person installs, not only the directory it is made from: apt resolves its dependencies, the
+      # installed launcher starts, and removing it leaves nothing under /opt.
+      - name: Install the .deb, start it, remove it
+        run: |
+          sudo mkdir -p /usr/share/desktop-directories   # a runner has no desktop; the package registers its menu entry there
+          sudo apt-get install -y -qq "./dist/clavis_${CLAVIS_VERSION}_${{ matrix.deb }}.deb"
+          bash packaging/linux/smoke-launch.sh /opt/clavis 20
+          sudo apt-get remove -y -qq clavis
+          test ! -e /opt/clavis/bin/Clavis
+
       - name: Upload the files
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: clavis-linux-${{ matrix.arch }}
           path: dist/*
           if-no-files-found: error
-          retention-days: 3
+          retention-days: 7
 
   flatpak:
     name: Flatpak ${{ matrix.arch }} (lint · flatpak-builder)
@@ -183,4 +190,4 @@ jobs:
           name: clavis-flatpak-${{ matrix.arch }}
           path: ${{ env.FLATPAK_ID }}-*.flatpak
           if-no-files-found: error
-          retention-days: 3
+          retention-days: 7

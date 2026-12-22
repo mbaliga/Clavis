@@ -1,0 +1,125 @@
+# Builds the Play bundle (AAB) and the APK and signs them with the Play upload key kept in this repository's Actions
+# secrets. Run it by hand from Actions > "Signed release (Play upload)" > Run workflow. It publishes nothing: the files
+# are attached to the run. It also runs on pull requests, as proof that the Play bundle still builds.
+#
+# Secrets it reads (Settings > Secrets and variables > Actions), the same four names as the other apps:
+#   ANDROID_KEYSTORE_BASE64      the upload keystore file (.jks / .keystore), base64-encoded
+#   ANDROID_KEYSTORE_PASSWORD    the keystore password
+#   ANDROID_KEY_ALIAS            the key alias inside the keystore
+#   ANDROID_KEY_PASSWORD         the key's own password (often the same as the keystore password)
+# The older CLAVIS_KEYSTORE_BASE64 / CLAVIS_KEYSTORE_PASSWORD / CLAVIS_KEY_ALIAS / CLAVIS_KEY_PASSWORD are used when
+# an ANDROID_* one is not set. Without a full set the build still runs and its output is labelled UNSIGNED.
+#
+# Signing happens after Gradle, with jarsigner (AAB) and apksigner (APK). No secret's value is printed.
+name: Signed release (Play upload)
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'composeApp/build.gradle.kts'
+      - 'composeApp/src/androidMain/**'
+      - 'composeApp/proguard-rules.pro'
+      - 'gradle/**'
+      - 'fastlane/**'
+      - '.github/workflows/signed-release.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: signed-release-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  GRADLE_JVMARGS: -Xmx3g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8
+
+jobs:
+  signed-release:
+    name: Play bundle and APK
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: android-actions/setup-android@v4
+        with:
+          packages: 'platforms;android-36 build-tools;36.0.0 platform-tools'
+          log-accepted-android-sdk-licenses: false
+
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-read-only: ${{ github.ref != 'refs/heads/main' }}
+          add-job-summary: on-failure
+
+      # Gradle gets no secret here, so its output is always unsigned and is signed in the last step.
+      - name: Build the release bundle and APK
+        run: >
+          ./gradlew :composeApp:bundleRelease :composeApp:assembleRelease
+          --no-daemon --stacktrace "-Dorg.gradle.jvmargs=${GRADLE_JVMARGS}"
+
+      # What Play will look at: package, version, target API, permissions, sizes, and store texts within its limits.
+      - name: Check the build against what Play asks for
+        run: bash packaging/android/check-play-build.sh
+
+      - name: Sign with the Play upload key
+        id: sign
+        env:
+          KS_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 || secrets.CLAVIS_KEYSTORE_BASE64 }}
+          KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD || secrets.CLAVIS_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS || secrets.CLAVIS_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD || secrets.CLAVIS_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          v=$(sed -n 's/.*const val NAME = "\([^"]*\)".*/\1/p' shared/src/commonMain/kotlin/io/github/mbaliga/clavis/core/ClavisVersion.kt)
+          mkdir -p dist
+          aab=$(ls composeApp/build/outputs/bundle/release/*.aab)
+          apk=$(ls composeApp/build/outputs/apk/release/*.apk)
+          cp composeApp/build/outputs/mapping/release/mapping.txt "dist/clavis-$v-mapping.txt"
+          if [ -z "$KS_B64" ] || [ -z "$KS_PASS" ] || [ -z "$KEY_ALIAS" ] || [ -z "$KEY_PASS" ]; then
+            echo "::warning title=Not signed::Secrets ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD are not all set, so the files below are UNSIGNED and cannot go to Play."
+            cp "$aab" "dist/clavis-$v-UNSIGNED.aab"; cp "$apk" "dist/clavis-$v-UNSIGNED.apk"
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          umask 077
+          ks="$RUNNER_TEMP/upload.keystore"
+          trap 'rm -f "$ks"' EXIT
+          # Each check names the secret to fix.
+          printf '%s' "$KS_B64" | tr -d '[:space:]' | base64 -d > "$ks" 2>/dev/null || { echo "::error::ANDROID_KEYSTORE_BASE64 is not valid base64. Encode the keystore file again and save the whole line."; exit 1; }
+          keytool -list -keystore "$ks" -storepass:env KS_PASS > /dev/null 2>&1 || { echo "::error::ANDROID_KEYSTORE_PASSWORD does not open the keystore in ANDROID_KEYSTORE_BASE64. Check the password, and that ANDROID_KEYSTORE_BASE64 holds the right file."; exit 1; }
+          keytool -list -keystore "$ks" -storepass:env KS_PASS -alias "$KEY_ALIAS" > /dev/null 2>&1 || { echo "::error::The keystore has no key with the alias in ANDROID_KEY_ALIAS. Run keytool -list on the keystore to see its alias."; exit 1; }
+          out="dist/clavis-$v-signed.aab"
+          cp "$aab" "$out"
+          if ! js="$(jarsigner -keystore "$ks" -storepass:env KS_PASS -keypass:env KEY_PASS "$out" "$KEY_ALIAS" 2>&1)"; then
+            echo "$js" | tail -n 5
+            echo "::error::jarsigner could not sign the bundle. The usual cause is a wrong ANDROID_KEY_PASSWORD."; exit 1
+          fi
+          grep -q 'jar verified' <<< "$(jarsigner -verify "$out")" || { echo "::error::$out did not verify"; exit 1; }
+          if grep -q 'CN=Android Debug' <<< "$(keytool -printcert -jarfile "$out")"; then echo "::error::$out is signed with a debug key"; exit 1; fi
+          bt="$ANDROID_HOME/build-tools/36.0.0"
+          out="dist/clavis-$v-signed.apk"
+          "$bt/zipalign" -P 16 -f 4 "$apk" "$RUNNER_TEMP/aligned.apk"
+          "$bt/apksigner" sign --ks "$ks" --ks-pass env:KS_PASS --ks-key-alias "$KEY_ALIAS" --key-pass env:KEY_PASS --out "$out" "$RUNNER_TEMP/aligned.apk"
+          certs="$("$bt/apksigner" verify --print-certs "$out")"
+          if grep -q 'CN=Android Debug' <<< "$certs"; then echo "::error::$out is signed with a debug key"; exit 1; fi
+          rm -f dist/*.idsig
+          echo "signed=true" >> "$GITHUB_OUTPUT"
+          { echo "### Signed for Play"; for f in dist/*; do echo "- $(basename "$f")"; done; } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload
+        uses: actions/upload-artifact@v7
+        with:
+          name: clavis-play-${{ steps.sign.outputs.signed == 'true' && 'signed' || 'UNSIGNED' }}
+          path: dist/*
+          if-no-files-found: error
+          retention-days: 14

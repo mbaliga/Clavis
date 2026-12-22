@@ -167,7 +167,7 @@ private fun Shell(store: ClavisStore, ui: UiState, reduced: Boolean) {
                 !st.onboarded -> store.obBack()
                 ui.test != null -> confirmCancelTest(store, ui.test)
                 ui.session != null -> if (ui.session.done) store.endSession() else confirmStop(store)
-                else -> store.setView("learn")
+                else -> store.back()
             }
         } catch (e: CancellationException) {
             // the gesture was released before completing — leave the state untouched
@@ -362,7 +362,7 @@ internal fun handleKey(store: ClavisStore, ui: UiState, ev: KeyEvent, guard: Key
     }
     digitIndex(k)?.let { d -> if (d < ClavisStore.PRIMARY_VIEWS.size) { store.setView(ClavisStore.PRIMARY_VIEWS[d]); return true } }
     if (k == Key.Comma && (ev.isCtrlPressed || ev.isMetaPressed)) { store.setView("set"); return true }
-    if (k == Key.Escape && st.view !in ClavisStore.PRIMARY_VIEWS) { store.setView("learn"); return true }
+    if (k == Key.Escape && st.view !in ClavisStore.PRIMARY_VIEWS) { store.back(); return true }
     if ((k == Key.Spacebar || k == Key.Enter) && st.view == "learn") { store.startSession(SessionOrigin.POOL); return true }
     return false
 }

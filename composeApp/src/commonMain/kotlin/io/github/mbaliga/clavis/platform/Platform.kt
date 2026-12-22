@@ -24,6 +24,8 @@ class PlatformServices(
     val importer: FileImporter = NoImporter,
     val downloader: Downloader = RefusingDownloader,
     val share: ShareSheet = NoShare,
+    /** Saves the learner's record as a file and opens one; null where the platform has no file picker. */
+    val backup: BackupFiles? = null,
     /** The platform's reduced-motion flag, read on each call so a settings change is honoured. */
     val reducedMotion: () -> Boolean = { false },
     val name: String = platformName(),
@@ -39,6 +41,23 @@ class PlatformServices(
 fun interface ShareSheet {
     /** Returns true when a share sheet was shown; false when the platform has none (the caller then copies the draft). */
     fun share(subject: String, text: String): Boolean
+}
+
+/**
+ * The learner's record as a file the person places and picks (Settings → Your data). A file, not the
+ * clipboard: a long record is more than Android lets one app hand another through it.
+ */
+interface BackupFiles {
+    /** Asks where to put [text] under the suggested [name]; true once written, false when it could not be, null when cancelled. */
+    suspend fun save(name: String, text: String): Boolean?
+
+    /** The text of the file the person picked, null when cancelled; throws `ImportRefusedException` for one that is too large or unreadable. */
+    suspend fun open(): String?
+
+    companion object {
+        /** A record with every imported text in it stays far below this. */
+        const val MAX_BYTES = 32L * 1024 * 1024
+    }
 }
 
 object NoShare : ShareSheet {

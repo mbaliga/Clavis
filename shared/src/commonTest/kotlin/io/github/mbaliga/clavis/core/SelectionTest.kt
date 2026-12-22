@@ -57,6 +57,26 @@ class SelectionTest {
         assertEquals(1, (e.pickForLane(Fx.ES, now) as Encounter.Cloze).sc.i)
     }
 
+    /** A learner who met "come" is never asked for "comieron", however well that line is covered. */
+    @Test fun recallOnlyAsksForAFormThatWasShown() {
+        val comieron = Fx.tok("comieron", 3.0, lemma = "comer")
+        val scenes = listOf(
+            Fx.scene(0, "A", mapOf("en" to "x", "es" to "El gato come"), mapOf("es" to listOf(Fx.el, Fx.pocion, Fx.come))),
+            Fx.scene(1, "B", mapOf("en" to "x", "es" to "El comieron"), mapOf("es" to listOf(Fx.el, comieron))),
+            Fx.scene(2, "C", mapOf("en" to "x", "es" to "La poción Come"), mapOf("es" to listOf(Fx.la, Fx.pocion, Fx.tok("Come", 5.0, lemma = "comer")))),
+        )
+        val c = Corpus.index(scenes, Fx.miniLex(), emptyMap(), emptyMap(), emptyMap())
+        val e = Fx.engine(corpus = c, random = ScriptedRandom(default = 0.0))
+        Fx.tested(e.state, Fx.ES, 5.0)
+        e.state.cardsOf(Fx.ES)["comer"] = Fx.knownCard(due = now - 1)
+        assertEquals(1, (e.pickForLane(Fx.ES, now) as Encounter.Cloze).sc.i) // nothing on record: the best-covered line
+        e.state.log.add(LogEntry(t = now - 1000, l = "fr", type = "read", sc = 1)) // the same scene read in another language shows nothing here
+        assertEquals(1, (e.pickForLane(Fx.ES, now) as Encounter.Cloze).sc.i)
+        e.state.log.add(LogEntry(t = now - 900, l = "es", type = "read", sc = 0))
+        assertEquals(listOf(0, 2), e.scenesInAFormShown(Fx.ES, "comer")) // "Come" and "come" are one form
+        assertTrue((e.pickForLane(Fx.ES, now) as Encounter.Cloze).sc.i != 1)
+    }
+
     @Test fun dueLemmaWithoutScenesFallsThroughToANewScene() {
         val e = Fx.engine()
         Fx.tested(e.state, Fx.ES, 5.0)

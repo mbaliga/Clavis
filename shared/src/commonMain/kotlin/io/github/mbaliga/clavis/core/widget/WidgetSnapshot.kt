@@ -224,14 +224,14 @@ object WidgetSnapshots {
     }
 
     /**
-     * The gapped line the cloze would most likely use: the lemma's scenes ranked as `pickForLane`
-     * ranks them (coverage, then fewest unknowns, then not seen recently), ties to the first. Null
+     * The gapped line the cloze would most likely use: the lemma's scenes, in a form the
+     * learner has been shown, ranked as `pickForLane` ranks them (coverage, then fewest unknowns, then not seen recently), ties to the first. Null
      * when the lemma has no scene or the line cannot be gapped without showing the word — the
      * cloze integrity rule (05-information-architecture §4.2), applied a step stricter: a line that
      * still contains the word after gapping is not shown either.
      */
     private fun prompt(engine: ClavisEngine, l: Lang, lemma: String, now: Long): String? {
-        val ids = engine.corpus.byLemma[l]?.get(lemma).orEmpty().distinct()
+        val ids = engine.scenesInAFormShown(l, lemma).distinct()
         if (ids.isEmpty()) return null
         val sc = ids.map { id -> engine.corpus.scene(id).let { it to engine.sceneStats(l, it, now) } }
             .sortedWith(

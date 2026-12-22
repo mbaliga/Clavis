@@ -24,4 +24,12 @@ class KeyboardHelpTest {
         for (k in expected) assertTrue(k in listed, "missing from KEYBOARD_MAP: $k")
         for (b in KEYBOARD_MAP) onNodeWithText(b.does).assertExists()
     }
+
+    @Test
+    fun aPhoneIsNotShownTheKeyboardList() = runSkikoComposeUiTest(size = Size(412f, 1600f)) {
+        val store = TestBoot.onboarded { it.state.view = "set" }
+        setContent { ClavisApp(store, darkOverride = false) }
+        onNodeWithTag("settings").assertExists()
+        onNodeWithTag("keyboard-help").assertDoesNotExist()
+    }
 }

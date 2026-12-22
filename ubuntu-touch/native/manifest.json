@@ -1,0 +1,15 @@
+{
+    "name": "clavis.asoc",
+    "title": "Clavis",
+    "description": "Read a comic in the languages you are learning, and keep the words",
+    "version": "@APP_VERSION@",
+    "framework": "@CLICK_FRAMEWORK@",
+    "architecture": "@CLICK_ARCH@",
+    "maintainer": "A System of Cells <clavis@invalid.example>",
+    "hooks": {
+        "clavis": {
+            "apparmor": "clavis.apparmor.json",
+            "desktop": "clavis.desktop"
+        }
+    }
+}

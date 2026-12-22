@@ -4,7 +4,7 @@
 //
 //   input       -Pclavis.version=X  >  CLAVIS_VERSION env var  >  ClavisVersion.NAME in :shared (fallback; not edited here)
 //   format      MAJOR.MINOR.PATCH[-alpha.N|-beta.N|-rc.N]      N = 1..29, MINOR/PATCH = 0..99
-//   versionCode MAJOR*10000 + MINOR*100 + PATCH                 (a pre-release tag shares the code of its final)
+//   versionCode MAJOR*1000000 + MINOR*10000 + PATCH*100 + PRE  (PRE as for the .msi below: every candidate has its own code, below its final's)
 //   versionName the input string, verbatim (e.g. 0.2.0-rc.1)
 //   desktop     MAJOR.MINOR.PATCH                               (uber-jar name and jpackage default)
 //   .deb        MAJOR.MINOR.PATCH[~alpha.N|~beta.N|~rc.N]        (Debian "~" sorts a pre-release before its final)
@@ -46,7 +46,7 @@ val clavisPreOffset = when (clavisPreKind) {
     else -> 60 + clavisPreNum
 }
 
-val clavisVersionCode: Int = clavisMajor * 10_000 + clavisMinor * 100 + clavisPatch
+val clavisVersionCode: Int = clavisMajor * 1_000_000 + clavisMinor * 10_000 + clavisPatch * 100 + clavisPreOffset
 val clavisVersionName: String = clavisVersion
 val clavisBaseVersion = "$clavisMajor.$clavisMinor.$clavisPatch"
 val clavisDebVersion = if (clavisPreKind.isEmpty()) clavisBaseVersion else "$clavisBaseVersion~$clavisPreKind.$clavisPreNum"

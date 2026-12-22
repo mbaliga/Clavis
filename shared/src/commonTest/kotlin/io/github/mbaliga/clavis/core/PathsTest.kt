@@ -206,7 +206,7 @@ class PathsTest {
         assertTrue(o.pinned); assertEquals(LaneMode.PROD, o.mode); assertEquals(listOf("French" to 2), o.lookAlikes); assertEquals(listOf("English" to 1), o.bridges)
         assertEquals("look-alikes that fooled you: French ×2", Copy.lookAlikes(o.lookAlikes))
         val fr = e.laneOverview(Fx.FR, now)
-        assertEquals("still watching you · 0 ready · 0 held · 0% readable · new today 0/10 · assumes nothing (untested)", fr.meta)
+        assertEquals("still watching you · 0 ready · 0 held · 0% readable · new today 0/10 · assumes nothing (not checked)", fr.meta)
         e.state.banditOf(Fx.FR).hist.addAll(listOf(0.0, 0.0, 0.0, 0.0, 1.0, 1.0, 1.0, 1.0))
         assertEquals("improving fast", e.laneOverview(Fx.FR, now).lpLabel)
         e.state.banditOf(Fx.FR).hist.clear(); e.state.banditOf(Fx.FR).hist.addAll(List(8) { 0.5 })

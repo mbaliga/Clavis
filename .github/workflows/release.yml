@@ -147,11 +147,12 @@ jobs:
           cache-read-only: true
           add-job-summary: on-failure
 
-      # `secrets` is not available in `if:`; convert presence into a step output.
+      # `secrets` is not available in `if:`; convert presence into a step output. The CLAVIS_* names win; the ANDROID_*
+      # ones are what the owner's other apps use and what signed-release.yml reads.
       - name: Detect Android signing secrets
         id: signing
         env:
-          HAS_KEYSTORE: ${{ secrets.CLAVIS_KEYSTORE_BASE64 != '' && secrets.CLAVIS_KEYSTORE_PASSWORD != '' && secrets.CLAVIS_KEY_ALIAS != '' && secrets.CLAVIS_KEY_PASSWORD != '' }}
+          HAS_KEYSTORE: ${{ (secrets.CLAVIS_KEYSTORE_BASE64 || secrets.ANDROID_KEYSTORE_BASE64) != '' && (secrets.CLAVIS_KEYSTORE_PASSWORD || secrets.ANDROID_KEYSTORE_PASSWORD) != '' && (secrets.CLAVIS_KEY_ALIAS || secrets.ANDROID_KEY_ALIAS) != '' && (secrets.CLAVIS_KEY_PASSWORD || secrets.ANDROID_KEY_PASSWORD) != '' }}
         run: |
           echo "enabled=$HAS_KEYSTORE" >> "$GITHUB_OUTPUT"
           if [ "$HAS_KEYSTORE" != true ]; then echo "::warning::No Android signing secrets — the APK and AAB will be UNSIGNED"; fi
@@ -160,10 +161,10 @@ jobs:
       # (gradle/release-signing.gradle.kts); empty values mean "unsigned".
       - name: Test, lint, assemble release APK and AAB
         env:
-          CLAVIS_KEYSTORE_BASE64: ${{ secrets.CLAVIS_KEYSTORE_BASE64 }}
-          CLAVIS_KEYSTORE_PASSWORD: ${{ secrets.CLAVIS_KEYSTORE_PASSWORD }}
-          CLAVIS_KEY_ALIAS: ${{ secrets.CLAVIS_KEY_ALIAS }}
-          CLAVIS_KEY_PASSWORD: ${{ secrets.CLAVIS_KEY_PASSWORD }}
+          CLAVIS_KEYSTORE_BASE64: ${{ secrets.CLAVIS_KEYSTORE_BASE64 || secrets.ANDROID_KEYSTORE_BASE64 }}
+          CLAVIS_KEYSTORE_PASSWORD: ${{ secrets.CLAVIS_KEYSTORE_PASSWORD || secrets.ANDROID_KEYSTORE_PASSWORD }}
+          CLAVIS_KEY_ALIAS: ${{ secrets.CLAVIS_KEY_ALIAS || secrets.ANDROID_KEY_ALIAS }}
+          CLAVIS_KEY_PASSWORD: ${{ secrets.CLAVIS_KEY_PASSWORD || secrets.ANDROID_KEY_PASSWORD }}
         run: >
           ./gradlew
           :shared:allTests

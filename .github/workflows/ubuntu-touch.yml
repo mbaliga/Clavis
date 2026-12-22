@@ -1,13 +1,12 @@
-# Ubuntu Touch lane for the FROZEN ten-language reference build (docs/PORTING.md 6.2, D-32 Option A, owner request
-# 2026-11-17). This builds a click that wraps the web build in a WebView. It is NOT the native Clavis app and every
-# label says "reference build" (program rule R12).
+# Ubuntu Touch lanes (ubuntu-touch/README.md). Two clicks, and only the first is Clavis:
 #
-# Evidence class of every job: CI-LANE-WRITTEN (no hosted run seen yet). The `stage`, `layout` and `webengine` steps
-# were run in the authoring container (ubuntu 24.04, Qt 5.15.13) and passed there; the Clickable step needs Docker
-# and has never run. Nothing here holds a secret: OpenStore re-signs on upload, and the click is unsigned
-# (`UNSIGNED, not for release` until the owner publishes the draft by hand). New file only; ci.yml and release.yml
-# are untouched (R3).
-name: Ubuntu Touch (reference build click)
+#   native     the app itself: the Compose Desktop app-image with its own arm64 JRE, packaged as `clavis.asoc`
+#              (the route Typewright's click uses). Built and reviewed here; never started on a Lomiri device.
+#   reference  the FROZEN ten-language web build in a WebView, labelled "Clavis (reference build)" (D-32).
+#
+# Nothing here holds a secret: OpenStore re-signs on upload, and both clicks are unsigned. Pull requests keep the
+# clicks as artifacts; a `ut-v*` tag attaches the reference click to a DRAFT release for the owner to publish.
+name: Ubuntu Touch
 
 on:
   push:
@@ -18,12 +17,18 @@ on:
       - 'pipeline/pack_web.py'
       - 'pipeline/config.py'
       - 'reference-prototype/**'
+      - 'composeApp/build.gradle.kts'
+      - 'composeApp/src/desktopMain/**'
+      - 'gradle/**'
       - '.github/workflows/ubuntu-touch.yml'
   pull_request:
     paths:
       - 'ubuntu-touch/**'
       - 'pipeline/pack_web.py'
       - 'reference-prototype/**'
+      - 'composeApp/build.gradle.kts'
+      - 'composeApp/src/desktopMain/**'
+      - 'gradle/**'
       - '.github/workflows/ubuntu-touch.yml'
   workflow_dispatch:
 
@@ -40,10 +45,91 @@ defaults:
 
 env:
   CLICKABLE_VERSION: '8.10.0'
+  # Digest of Clickable's arm64 CI image for the 24.04-1.x framework, read from Docker Hub on 2026-11-17 (the one
+  # Typewright's lane pins). Bump deliberately: a floating tag would make this lane irreproducible.
+  CI_IMAGE_ARM64: 'clickable/ci-ut24.04-1.x-arm64@sha256:be019975449063ec5151a7b8c37a69f5cf07be2b982bbb2cc96688237cd994c2'
 
 jobs:
+  native:
+    name: Native click (arm64 · the app with its own JRE)
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Launcher, staging and review-gate tests
+        run: |
+          for f in ubuntu-touch/native/*.sh; do bash -n "$f"; done
+          sh -n ubuntu-touch/native/clavis-launch.sh
+          bash ubuntu-touch/native/test-launcher.sh
+          python3 -I ubuntu-touch/native/review-click.py --self-test
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6
+        with:
+          cache-read-only: ${{ github.ref != 'refs/heads/main' }}
+          add-job-summary: on-failure
+
+      - name: App-image on arm64 (jpackage bundles the JRE of the machine it runs on)
+        run: ./gradlew :composeApp:createDistributable --no-daemon --stacktrace --console=plain "-Dorg.gradle.jvmargs=-Xmx3g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8"
+
+      - name: The app-image really is arm64 and carries the arm64 Skiko native
+        run: |
+          app=composeApp/build/compose/binaries/main/app/Clavis
+          file "$app/bin/Clavis" | tee /dev/stderr | grep -q 'ARM aarch64'
+          bash packaging/linux/check-skiko-arm64.sh "$app"
+
+      # The phone screen, not the desktop window: 412 x 846 dp is a common phone at its own scale.
+      - name: Start it on a phone-sized X screen
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb imagemagick libgl1 libegl1 libxtst6 libxi6 libxrender1 libfreetype6 libasound2t64 qemu-user-static
+          SMOKE_SCREEN=412x846x24 bash packaging/linux/smoke-launch.sh composeApp/build/compose/binaries/main/app/Clavis 20 phone-screen.png
+
+      - name: Stage the click directory
+        run: ubuntu-touch/native/stage.sh
+
+      # Rootless Podman cannot unpack the 24.04 CI image on a hosted runner (uid 32011 has no mapping), so the shim
+      # runs Podman as root and drops the uid maps Clickable adds; the image is x86-64, hence qemu's binfmt handler
+      # (installed above).
+      - name: Rootful Podman and Clickable (pinned)
+        run: |
+          mkdir -p "$RUNNER_TEMP/podman-shim"
+          install -m 755 ubuntu-touch/native/podman-rootful-shim.sh "$RUNNER_TEMP/podman-shim/podman"
+          echo "$RUNNER_TEMP/podman-shim" >> "$GITHUB_PATH"
+          python3 -m venv "$RUNNER_TEMP/clickable"
+          "$RUNNER_TEMP/clickable/bin/pip" install --quiet "clickable-ut==${CLICKABLE_VERSION}"
+          echo "$RUNNER_TEMP/clickable/bin" >> "$GITHUB_PATH"
+          test -e /proc/sys/fs/binfmt_misc/qemu-x86_64
+
+      - name: Build the click (unsigned; the review is its own gate in the next step)
+        working-directory: build/ubuntu-touch/stage
+        run: >
+          clickable build --arch arm64 --non-interactive --skip-review
+          --docker-image "${CI_IMAGE_ARM64}" --output "$GITHUB_WORKSPACE/build/ubuntu-touch/out"
+
+      - name: Review the click (hard gate; tolerates only the unconfined-template finding)
+        working-directory: build/ubuntu-touch/stage
+        run: >
+          python3 "$GITHUB_WORKSPACE/ubuntu-touch/native/review-click.py" --arch arm64
+          --docker-image "${CI_IMAGE_ARM64}" --output "$GITHUB_WORKSPACE/build/ubuntu-touch/out"
+
+      - name: Upload the click and the phone-sized screenshot
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: clavis-ubuntu-touch-arm64-UNSIGNED
+          path: |
+            build/ubuntu-touch/out/*.click
+            phone-screen.png
+          if-no-files-found: error
+          retention-days: 7
+
   click:
-    name: Stage page, check layout, QtWebEngine boot, Clickable click
+    name: Reference build · stage page, check layout, QtWebEngine boot, Clickable click
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     permissions:
@@ -94,14 +180,13 @@ jobs:
         continue-on-error: true
         run: clickable review --non-interactive
 
-      - name: Upload click (tags and manual runs only; quota-limited so it never fails the job)
-        if: startsWith(github.ref, 'refs/tags/ut-v') || github.event_name == 'workflow_dispatch'
+      - name: Upload the reference click
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         continue-on-error: true
         with:
           name: clavis-reference-click
           path: click-out/*.click
-          retention-days: 14
+          retention-days: 7
           if-no-files-found: error
 
       # One job on purpose: a separate release job would need actions/download-artifact, whose full-SHA pin could

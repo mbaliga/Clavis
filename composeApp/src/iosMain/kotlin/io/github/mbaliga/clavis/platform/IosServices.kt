@@ -2,11 +2,14 @@ package io.github.mbaliga.clavis.platform
 
 import io.github.mbaliga.clavis.core.AppDirs
 import io.github.mbaliga.clavis.core.AudioPlayer
+import io.github.mbaliga.clavis.core.Copy
 import io.github.mbaliga.clavis.core.FileImporter
 import io.github.mbaliga.clavis.core.ImportPolicy
+import io.github.mbaliga.clavis.core.ImportRefusedException
 import io.github.mbaliga.clavis.core.ImportedFile
 import io.github.mbaliga.clavis.core.Lang
 import io.github.mbaliga.clavis.core.Speaker
+import io.github.mbaliga.clavis.core.state.FileIo
 import kotlinx.cinterop.BetaInteropApi
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.useContents
@@ -121,6 +124,16 @@ class IosAudioPlayer : AudioPlayer {
     }
 }
 
+/** Completes [result] with the first URL picked (or exported to), or null on cancel. */
+private class PickerDelegate(val result: CompletableDeferred<NSURL?>) : NSObject(), UIDocumentPickerDelegateProtocol {
+    override fun documentPicker(controller: UIDocumentPickerViewController, didPickDocumentsAtURLs: List<*>) {
+        result.complete(didPickDocumentsAtURLs.firstOrNull() as? NSURL)
+    }
+    override fun documentPickerWasCancelled(controller: UIDocumentPickerViewController) {
+        result.complete(null)
+    }
+}
+
 /**
  * `UIDocumentPickerViewController` in copy mode (the file is copied into the app's temp area, so no security-scoped
  * access is needed), then the same D-7 refusals as the other platforms via [ImportPolicy]: the declared size is
@@ -129,15 +142,6 @@ class IosAudioPlayer : AudioPlayer {
 @OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
 class IosFileImporter : FileImporter {
     private var delegate: PickerDelegate? = null // UIKit holds its delegate weakly
-
-    private class PickerDelegate(val result: CompletableDeferred<NSURL?>) : NSObject(), UIDocumentPickerDelegateProtocol {
-        override fun documentPicker(controller: UIDocumentPickerViewController, didPickDocumentsAtURLs: List<*>) {
-            result.complete(didPickDocumentsAtURLs.firstOrNull() as? NSURL)
-        }
-        override fun documentPickerWasCancelled(controller: UIDocumentPickerViewController) {
-            result.complete(null)
-        }
-    }
 
     override suspend fun pickText(allowedExtensions: List<String>): ImportedFile? {
         val top = topViewController() ?: return null
@@ -158,6 +162,40 @@ class IosFileImporter : FileImporter {
             ImportPolicy.checkDeclaredSize(size)
             val bytes = NSData.dataWithContentsOfFile(path)?.toByteArray() ?: return@withContext null
             ImportPolicy.decode(name, bytes, allowedExtensions)
+        }
+    }
+}
+
+/** The learner's record through the same document picker: exported as a copy into Files, or opened from there. */
+@OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
+class IosBackupFiles(private val dirs: AppDirs) : BackupFiles {
+    private var delegate: PickerDelegate? = null // UIKit holds its delegate weakly
+
+    private suspend fun present(picker: UIDocumentPickerViewController): NSURL? {
+        val top = topViewController() ?: return null
+        val result = CompletableDeferred<NSURL?>()
+        val d = PickerDelegate(result)
+        delegate = d
+        picker.delegate = d
+        top.presentViewController(picker, animated = true, completion = null)
+        return try { result.await() } finally { delegate = null }
+    }
+
+    override suspend fun save(name: String, text: String): Boolean? {
+        val path = dirs.cache + "/" + name
+        try { FileIo.write(path, text.encodeToByteArray()) } catch (e: Exception) { return false }
+        val url = present(UIDocumentPickerViewController(forExportingURLs = listOf(NSURL.fileURLWithPath(path)), asCopy = true))
+        FileIo.delete(path)
+        return if (url != null) true else null
+    }
+
+    override suspend fun open(): String? {
+        val types = listOf("public.json", "public.plain-text", "public.data").mapNotNull { UTType.typeWithIdentifier(it) }
+        val path = present(UIDocumentPickerViewController(forOpeningContentTypes = types, asCopy = true))?.path ?: return null
+        return withContext(Dispatchers.Default) {
+            val size = (NSFileManager.defaultManager.attributesOfItemAtPath(path, error = null)?.get(NSFileSize) as? NSNumber)?.longLongValue
+            if (size != null && size > BackupFiles.MAX_BYTES) throw ImportRefusedException(Copy.IMPORT_TOO_LARGE)
+            FileIo.read(path)?.decodeToString() ?: throw ImportRefusedException(Copy.NOT_A_BACKUP)
         }
     }
 }
@@ -188,13 +226,14 @@ class IosShare : ShareSheet {
  * The iOS bundle: every service enabled, with the formats AVAudioPlayer decodes (no Ogg: about 3.2% of recordings,
  * almost all of Latin, then show no Play control, docs/PORTING.md section 6.1) and the phone dust cap.
  */
-fun iosServices(): PlatformServices = PlatformServices(
-    dirs = IosAppDirs(),
+fun iosServices(dirs: AppDirs = IosAppDirs()): PlatformServices = PlatformServices(
+    dirs = dirs,
     speaker = IosSpeaker(),
     audio = IosAudioPlayer(),
     importer = IosFileImporter(),
     downloader = IosDownloader(),
     share = IosShare(),
+    backup = IosBackupFiles(dirs),
     reducedMotion = ::platformReducedMotion,
     audioFormats = setOf("wav", "mp3"),
     canDownload = true,

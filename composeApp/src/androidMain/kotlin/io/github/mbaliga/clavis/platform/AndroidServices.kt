@@ -1,5 +1,6 @@
 package io.github.mbaliga.clavis.platform
 
+import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.media.MediaPlayer
@@ -23,6 +24,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
 import java.io.File
+import java.io.IOException
 import java.io.InputStream
 import java.util.Locale
 
@@ -110,7 +112,11 @@ class AndroidFileImporter(private val activity: ComponentActivity) : FileImporte
     override suspend fun pickText(allowedExtensions: List<String>): ImportedFile? {
         val d = CompletableDeferred<Uri?>()
         pending = d
-        launcher.launch(arrayOf("text/*", "application/x-subrip", "application/octet-stream"))
+        try {
+            launcher.launch(arrayOf("text/*", "application/x-subrip", "application/octet-stream"))
+        } catch (e: ActivityNotFoundException) {
+            throw ImportRefusedException(Copy.NO_FILE_PICKER)
+        }
         val uri = d.await() ?: return null
         return withContext(Dispatchers.IO) {
             val cr = activity.contentResolver
@@ -131,13 +137,56 @@ class AndroidFileImporter(private val activity: ComponentActivity) : FileImporte
     }
 }
 
+/** The learner's record as a document the person places and picks, through the system's own file screens (no storage permission). */
+class AndroidBackupFiles(private val activity: ComponentActivity) : BackupFiles {
+    private var pendingSave: CompletableDeferred<Uri?>? = null
+    private var pendingOpen: CompletableDeferred<Uri?>? = null
+    private val creator: ActivityResultLauncher<String> =
+        activity.registerForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri -> pendingSave?.complete(uri) }
+    private val opener: ActivityResultLauncher<Array<String>> =
+        activity.registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> pendingOpen?.complete(uri) }
+
+    override suspend fun save(name: String, text: String): Boolean? {
+        val d = CompletableDeferred<Uri?>()
+        pendingSave = d
+        try { creator.launch(name) } catch (e: ActivityNotFoundException) { return false }
+        val uri = d.await() ?: return null
+        return withContext(Dispatchers.IO) {
+            try {
+                val out = activity.contentResolver.openOutputStream(uri, "wt") ?: return@withContext false
+                out.use { it.write(text.encodeToByteArray()) }
+                true
+            } catch (e: Exception) {
+                false
+            }
+        }
+    }
+
+    override suspend fun open(): String? {
+        val d = CompletableDeferred<Uri?>()
+        pendingOpen = d
+        // some file managers label a .json as plain text or as bytes
+        try { opener.launch(arrayOf("application/json", "text/*", "application/octet-stream")) } catch (e: ActivityNotFoundException) { throw ImportRefusedException(Copy.NO_FILE_PICKER) }
+        val uri = d.await() ?: return null
+        return withContext(Dispatchers.IO) {
+            try {
+                activity.contentResolver.openInputStream(uri)?.use { readBoundedText(it, null, BackupFiles.MAX_BYTES) } ?: throw ImportRefusedException(Copy.NOT_A_BACKUP)
+            } catch (e: IOException) {
+                throw ImportRefusedException(Copy.NOT_A_BACKUP)
+            } catch (e: SecurityException) {
+                throw ImportRefusedException(Copy.NOT_A_BACKUP)
+            }
+        }
+    }
+}
+
 /**
- * Reads at most [ImportLimits.MAX_BYTES] from [input] (the picker's filters are advisory, so a
+ * Reads at most [max] bytes from [input] (the picker's filters are advisory, so a
  * 500 MB file or a binary renamed `.srt` can arrive here) and refuses anything larger or not
  * mostly text with an [ImportRefusedException] the UI shows as a toast.
  */
-internal fun readBoundedText(input: InputStream, declaredSize: Long?): String {
-    if (declaredSize != null && declaredSize > ImportLimits.MAX_BYTES) throw ImportRefusedException(Copy.IMPORT_TOO_LARGE)
+internal fun readBoundedText(input: InputStream, declaredSize: Long?, max: Long = ImportLimits.MAX_BYTES): String {
+    if (declaredSize != null && declaredSize > max) throw ImportRefusedException(Copy.IMPORT_TOO_LARGE)
     val out = ByteArrayOutputStream()
     val buf = ByteArray(64 * 1024)
     var total = 0L
@@ -145,7 +194,7 @@ internal fun readBoundedText(input: InputStream, declaredSize: Long?): String {
         val n = input.read(buf)
         if (n < 0) break
         total += n
-        if (total > ImportLimits.MAX_BYTES) throw ImportRefusedException(Copy.IMPORT_TOO_LARGE)
+        if (total > max) throw ImportRefusedException(Copy.IMPORT_TOO_LARGE)
         out.write(buf, 0, n)
     }
     val text = out.toByteArray().decodeToString()
