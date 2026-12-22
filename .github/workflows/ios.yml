@@ -148,7 +148,8 @@ jobs:
       - name: Every compiler error
         if: failure()
         working-directory: iosApp
-        run: grep -E '(^|[^a-z])(e: |error: )' xcodebuild.log | sort -u | head -n 200 || true
+        run: |
+          grep -E '(^|[^a-z])(e: |error: )' xcodebuild.log | sort -u | head -n 200 || true
 
       - name: Launch on an iPhone and an iPad simulator and keep the process alive for 20 s
         env:
