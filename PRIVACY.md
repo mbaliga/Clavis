@@ -12,7 +12,7 @@ On Android, while a Clavis home-screen widget is placed, the app also writes a s
 
 | Platform | Learner state | Cache (tapped recordings) |
 |---|---|---|
-| Android | the app's private storage (`Context.filesDir`, i.e. `/data/data/io.github.mbaliga.clavis/files/`), readable only by Clavis | the app's private cache (`Context.cacheDir`) |
+| Android | the app's private storage (`Context.filesDir`, i.e. `/data/data/com.asoc.clavis/files/`), readable only by Clavis | the app's private cache (`Context.cacheDir`) |
 | Linux | `$XDG_DATA_HOME/Clavis/` (default `~/.local/share/Clavis/`) | `$XDG_CACHE_HOME/Clavis/` (default `~/.cache/Clavis/`) |
 | macOS | `~/Library/Application Support/Clavis/` | `~/Library/Caches/Clavis/` |
 | Windows | `%APPDATA%\Clavis\` | `%LOCALAPPDATA%\Clavis\cache\` |
