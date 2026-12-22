@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Selects the newest Xcode 26.x installed on the runner (the owner's toolchain ruling, plan OQ-38, names an explicitly
+# Selects the newest Xcode 26.x installed on the runner (the owner's toolchain ruling of 2026-10-07 names an explicitly
 # selected Xcode 26.x). Fails loudly, listing what IS installed, instead of silently building with the image default.
 set -euo pipefail
 latest=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -n 1 || true)

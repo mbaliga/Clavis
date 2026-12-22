@@ -577,34 +577,60 @@ if a home-screen answer can be made honest about its missing page and timing.
 
 **Status.** Settled (implemented 2026-11-04; device behaviour not yet verified).
 
-## D-32 · PROPOSED: iOS/iPadOS joins the targets; the web build ships on Ubuntu Touch only if D-1 is relaxed
+## D-32 · iPhone, iPad, Linux arm64, Ubuntu Touch, Mac and Windows are built from the same code
 
-**Status: PROPOSED — awaiting the owner. Not in force.** D-1 and D-16 stand as written until the owner rules;
-nothing below has been built. The plan is `docs/PORTING.md`; the program it belongs to is
-`Personal-Tracker/PORTING_PROGRAM.md` (2026-10-06).
+**Status: built on the owner's request of 2026-11-17 (GitHub Actions builds for iOS, macOS, Windows and Ubuntu Touch;
+Apple ids `com.asoc.<appname>`). Merging the release candidate confirms it.** Amends D-1's target list.
 
-**Decision (proposed).** Amend D-1's target list in three parts, each answerable separately.
+**Decision.**
 
-1. *iOS and iPadOS become product targets*, built from the same `:shared` and `:composeApp` code
-   (`iosArm64`, `iosSimulatorArm64`) inside a thin SwiftUI shell under `iosApp/`. No new product scope; D-3, D-8,
-   D-9, D-12, D-13 and D-18 apply unchanged. D-16's release shape gains an iOS artefact only after the owner has
-   ruled on distribution; until then iOS is built in the simulator and released nowhere.
-2. *The desktop targets stay Linux, macOS and Windows.* Linux arm64, a Flatpak and a per-architecture tarball (and,
-   if wanted, macOS Intel and Windows arm64) are distribution breadth for the same build, not new targets.
-3. *Ubuntu Touch*, Option A: D-1's "not shipped as a product" is relaxed for exactly one artefact, the unmodified
-   `clavis-<v>-web.html` from `release.yml`'s `web` job, packaged as a webapp-container click and labelled as the
-   frozen ten-language reference build. D-1's freeze stays: no feature lands in it and `template.html` is not
-   edited to label it. Option B: D-1 stays as written and the answer for Clavis is "no Ubuntu Touch port".
+1. *iPhone and iPad* are product targets, built from `:shared` and `:composeApp` (`iosArm64`, `iosSimulatorArm64`)
+   inside a thin SwiftUI shell under `iosApp/`. No new product scope: D-3, D-8, D-9, D-12, D-13 and D-18 apply unchanged.
+   The build is unsigned; distribution waits for the Apple Developer Program.
+2. *Linux* gains arm64, a per-user tarball and a Flatpak beside the `.deb`. That is more ways to install one build, not
+   a new target. macOS stays Apple silicon only and Windows stays x64 only until someone asks.
+3. *Ubuntu Touch* gets the app itself: the Compose Desktop build with its own arm64 Java runtime inside a click
+   (`clavis.asoc`), the route the Typewright click uses. The click asks for the `unconfined` AppArmor template, because a
+   Java runtime cannot start under the confined one. OpenStore reviews every unconfined click by hand.
+4. The frozen ten-language web build (D-1) also ships as a separate Ubuntu Touch click, labelled "Clavis (reference
+   build)". D-1's freeze stays: no feature lands in it. If the native click passes its device check, the reference click
+   has no reason left to exist and can be dropped.
 
-**Why.** The program's owner-ordered targets are Ubuntu Touch, Linux, iOS/iPadOS, macOS, Windows. Linux, macOS and
-Windows already have a JVM desktop build (never tagged). iOS is the one target the existing code can add with a
-small, bounded platform layer (8 `expect`s, six service interfaces). Ubuntu Touch has no JVM path in a click and no
-Compose target, so the only shape D-1 leaves is the web build it forbids shipping.
+**Cost.** Each target is a lane to keep green. The Ubuntu Touch click is about 100 MB because it carries a Java runtime.
+Every store listing raises the exposure of the uncleared name (STATUS.md).
 
-**Cost.** iOS adds a target to maintain (the actuals, `IosServices`, an Xcode shell, and a `macos-15` lane that bills
-at 10× on a private repo) and an Apple Developer Program dependency for anything beyond the simulator. Option A puts
-a frozen ten-language build under the Clavis name next to a native app with 17 languages; the labelling requirement
-is the mitigation. Every store listing enlarges the name-clearance exposure recorded in `STATUS.md` §4.
+**Would reopen it.** The native click failing to start on a phone (AWT needs an X server; Ubuntu Touch gives one through
+Xwayland); the Kotlin pin (D-2) failing to build for iOS; the owner declining the Apple programme.
 
-**Would reopen it.** The current pin (D-2) failing to build for iOS; the owner declining the Apple Program or the
-name; a Click-engine spike showing the reference build cannot run there.
+## D-33 · Every candidate has its own versionCode
+
+**Decision.** `versionCode = MAJOR·1000000 + MINOR·10000 + PATCH·100 + STAGE`, where STAGE is N for alpha.N, 30+N for
+beta.N, 60+N for rc.N and 99 for the final: the numbering the `.msi` already used. `0.1.0-rc.2` is 10062 and `0.1.0` is
+10099. Amends D-16.
+
+**Why.** Under the old scheme (`MAJOR·10000 + MINOR·100 + PATCH`) a candidate and its final shared one code. Play takes
+each code once, so a closed test with a candidate would have forced the final to skip a version.
+
+**Cost.** None yet: nothing has been uploaded, so no installed copy carries an old code. Every new code is above every
+old one. After the first upload the scheme can only grow.
+
+## D-34 · A word is only asked for in a form that was shown
+
+**Decision.** Recall (the cloze, the echo, the "Word due" widget) draws only from scenes where the word stands in a
+written form the learner has already met. When no such scene is left, the word is read again instead of asked.
+
+**Why.** A card is kept per dictionary word. Its other scenes carry a different form a third to a half of the time
+(33 % in Spanish, 45 % in French, 50 % in German, counted over the shipped packs), so a person who met *tengo* could be
+asked to produce *tienes* cold. That is a test of grammar nobody taught.
+
+**Cost.** Recall repeats a scene more often for words seen once. New forms still arrive, through reading.
+
+## D-35 · The learner's record moves as a file
+
+**Decision.** Settings saves the record to a file the person names and opens one back, through each platform's own file
+dialog (Android's document picker, the desktop dialog, the iOS document picker). Copying it as text stays, one tap
+deeper. A record that cannot be read at start-up shows a card with three ways on: try it again, save it as a file, or
+put the card away.
+
+**Why.** `PRIVACY.md` and the store text promised a file, and the code only had the clipboard: a full record does not
+fit an Android clipboard. No permission is needed: the system picker hands over one file.

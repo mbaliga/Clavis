@@ -3,7 +3,7 @@
 cmake_minimum_required(VERSION 3.16)
 project(clavis-ut NONE)
 
-# ---- OWNER-DECISION / OWNER-FILL (one place; program rule R11 wants a NAMES.md row before any listing) ----
+# ---- OWNER-DECISION / OWNER-FILL (one place) ----
 set(APP_ID "clavis-reference.mbaliga")
 set(APP_VERSION "0.1.0")
 set(APP_MAINTAINER "Clavis maintainers <clavis@invalid.example>")

@@ -1,4 +1,4 @@
-# XcodeGen spec for the SwiftUI shell around the Compose Multiplatform UI (docs/PORTING.md 6.1, step I3).
+# XcodeGen spec for the SwiftUI shell around the Compose Multiplatform UI (docs/DECISIONS.md D-32).
 # `xcodegen generate` writes Clavis.xcodeproj next to this file (git-ignored); CI and the owner both run it, so the
 # project file is never hand-edited or merged. The recipe is described in iosApp/README.md.
 name: Clavis
@@ -11,7 +11,7 @@ options:
 
 settings:
   base:
-    # >>> OWNER FOLLOW-UP (docs/PORTING.md rule R11): the Apple bundle id (`com.asoc.<appname>`, owner request
+    # >>> OWNER FOLLOW-UP (docs/DECISIONS.md D-32): the Apple bundle id (`com.asoc.<appname>`, owner request
     # >>> 2026-11-17) lives in THIS ONE LINE, and CI (ios.yml) reads it back from here. It needs a row in the
     # >>> constellation's NAMES.md (outside this repo) before the first App Store Connect record is created.
     PRODUCT_BUNDLE_IDENTIFIER: com.asoc.clavis

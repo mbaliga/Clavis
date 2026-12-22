@@ -7,24 +7,8 @@ import io.github.mbaliga.clavis.core.state.FileIo
 import kotlinx.cinterop.BetaInteropApi
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.UnsafeNumber
-import io.github.mbaliga.clavis.platform.toByteArray
 import kotlinx.coroutines.suspendCancellableCoroutine
-import platform.Foundation.NSData
-import platform.Foundation.NSError
-import platform.Foundation.NSHTTPURLResponse
-import platform.Foundation.NSMutableURLRequest
-import platform.Foundation.NSOperationQueue
-import platform.Foundation.NSURL
-import platform.Foundation.NSURLRequest
-import platform.Foundation.NSURLResponse
-import platform.Foundation.NSURLSession
-import platform.Foundation.NSURLSessionConfiguration
-import platform.Foundation.NSURLSessionDataDelegateProtocol
-import platform.Foundation.NSURLSessionDataTask
-import platform.Foundation.NSURLSessionResponseAllow
-import platform.Foundation.NSURLSessionResponseCancel
-import platform.Foundation.NSURLSessionResponseDisposition
-import platform.Foundation.NSURLSessionTask
+import platform.Foundation.*
 
 import platform.darwin.NSObject
 import kotlin.coroutines.resume

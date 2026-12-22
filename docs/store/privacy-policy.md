@@ -1,13 +1,12 @@
 # Privacy Policy: Clavis
 
-> **Draft for owner review.** Working copy of the hosted page. It describes what the code of `main` @ `135b334`
-> (version `0.1.0-rc.1`) does, read on 2026-11-29, not a release build. Re-check it against the release you publish
-> and against `play-console.md` (the Data safety answers must agree with this page).
+> **Draft for owner review.** Working copy of the hosted page. It describes version `0.1.0-rc.2`, read from the code on
+> 2026-12-22. The Data safety answers in `play-console.md` agree with it; change both together.
 >
 > Intended hosted URL: **https://asystemofcells.com/clavis/privacy**. The owner must create that page and the
 > `clavis@asystemofcells.com` mailbox before submission.
 
-**Last updated: 29 November 2026**
+**Last updated: 22 December 2026**
 
 Clavis is a language-learning app for Android (package `com.asoc.clavis`), made by A System of Cells. It
 teaches several languages at once from an open-source comic, with spaced-repetition review. This policy says exactly
@@ -25,7 +24,11 @@ Nothing is fetched at start-up or in the background.
 
 ## What we collect
 
-What A System of Cells collects: **nothing.** We operate no servers and receive no data from the app.
+What A System of Cells receives: **nothing.** We operate no servers and receive no data from the app.
+
+Google Play uses "collected" for anything an app sends off your phone, whoever receives it. In that sense one thing is
+collected: which recording you tapped, sent to the public website that holds it. It is optional and encrypted in transit.
+The next sections say exactly what is sent.
 
 ## What stays on your phone
 
@@ -34,6 +37,10 @@ each is for speaking or reading, your cards and their review schedule, the revie
 checks, your path history, your settings, and the texts you imported. Nothing in it identifies you unless you type
 something identifying into an imported or pasted text. A small file, `ui-prefs.json`, holds your light, dark or system
 theme choice.
+
+While a Clavis widget is on your home screen, the app also keeps a small summary for it (`widgets/glance.json`): your
+languages, counts, the next word due with its comic line, and a few word origins. It never holds your imported texts, is
+kept out of every backup, and is deleted when you remove the last widget.
 
 Recordings you have played are kept as files in the app's cache, named by a hash of their address. If the learning
 record cannot be read at start-up, the app keeps the unreadable copy in a `corrupt/` folder beside the new one and tells
@@ -44,14 +51,15 @@ you. Beyond Android's own storage protection, the app does not encrypt these fil
 1. **A recording you tap to play.** Recordings come from Wikimedia Commons (`upload.wikimedia.org`) and Tatoeba
    (`audio.tatoeba.org`). The app fetches that single file over HTTPS, refuses anything that is not HTTPS (including a
    redirect), stops at 25 MB, and keeps only the file. The request carries what any web request carries: your IP address,
-   a User-Agent naming Clavis and its version (for example `Clavis/0.1.0-rc.1 (offline-first language app;
+   a User-Agent naming Clavis and its version (for example `Clavis/0.1.0-rc.2 (offline-first language app;
    user-initiated download)`), and the file's address, which tells that host which recording you chose. It sends no
    cookies, no account, no device or advertising identifier and none of your learning record. Those hosts have their
    own privacy policies: Wikimedia Foundation (`foundation.wikimedia.org`) and Tatoeba (`tatoeba.org`). Once a recording
    is cached it plays without the network.
-2. **Export.** *Export* in Settings copies your whole learning record to the Android clipboard as text, when you tap
-   it. Other apps you use afterwards may read the clipboard, and Android may show a notice that it was copied. Paste it
-   somewhere you trust, or clear the clipboard. *Import* reads text you paste into the box on the same screen.
+2. **Saving your record.** *Save to a file* in Settings writes your whole learning record to a file you name, in a place
+   you pick; that place may be a cloud folder if you choose one. *Open a file* reads one back. *Use text instead* copies
+   the record to the Android clipboard as text. Other apps you use afterwards may read the clipboard, so paste it
+   somewhere you trust.
 3. **Send feedback.** *Send feedback* in Settings opens Android's share sheet with a draft you can read and edit: the
    app version, the languages you have enabled, and a count of encounters logged. Clavis sends nothing itself. It
    goes only where you send it.
@@ -78,8 +86,8 @@ phone-to-phone transfer. The theme file is not excluded. Cached recordings are e
 ## Deleting your data
 
 *Settings > About > Reset everything* erases the learning record after you confirm. Uninstalling the app removes its
-private storage and cache. Because we hold no copy, there is nothing for us to delete. Anything you copied to the
-clipboard, pasted elsewhere or shared yourself is yours to remove.
+private storage and cache. Because we hold no copy, there is nothing for us to delete. Anything you saved to a file,
+copied to the clipboard or shared yourself is yours to remove.
 
 ## Permissions
 
@@ -89,8 +97,8 @@ clipboard, pasted elsewhere or shared yourself is yours to remove.
 
 The app also declares that it may look for text-to-speech engines on your phone (an Android package-visibility
 declaration, not a permission). It does not ask for location, contacts, storage, camera, microphone or notifications.
-Android libraries bundled in the app may add small signature-level entries to the final manifest; none gives access to
-your data. <!-- Confirm against the release artifact: see play-console.md, Permissions. -->
+The finished app also holds one private permission of its own (`com.asoc.clavis.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`),
+added by an Android library to keep other apps out. It gives access to nothing.
 
 ## Content and licences
 

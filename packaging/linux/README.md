@@ -9,7 +9,7 @@
   or logs a missing class or native library. Software rendering only (Skiko falls back from GL).
 - `flatpak/` holds the Flatpak manifest, `.desktop`, AppStream metainfo, `validate.sh` (desktop-file-validate,
   appstreamcli, and a pin on the sandbox permissions) and `render-manifest.sh` (turns the release-URL manifest into a
-  local-tarball build manifest). The app id `io.github.mbaliga.Clavis` is a proposal awaiting the NAMES.md row.
+  local-tarball build manifest). The app id `io.github.mbaliga.Clavis` is a proposal.
 
 Whether the app-image starts on a real desktop (Steam Deck, Termux:X11) is device-verified only:
-`docs/DEVICE_CHECKLIST_LINUX.md`, `docs/PORTING.md` 6.3.
+`docs/DEVICE_CHECKLIST_LINUX.md`.

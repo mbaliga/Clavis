@@ -1,20 +1,18 @@
 # iosApp: the SwiftUI shell around Clavis for iOS and iPadOS
 
-Evidence classes used below: **BUILT-HERE** (run in the Linux authoring container and seen to pass), **CI-LANE-WRITTEN**
-(a workflow exists, never run), **CODE-ONLY** (written, never compiled for an Apple target), **NEEDS-DEVICE-VALIDATION**.
-Nothing here has been compiled for iOS or run on an Apple device or simulator: the authoring container is Linux
-(status and the owner's next steps: `docs/STATUS.md` section 8, `docs/DEVICE_CHECKLIST_IOS.md`).
+`ios.yml` runs the domain tests on the iOS simulator, builds this shell, and starts the app on an iPhone and an iPad
+simulator on every pull request. Nothing has run on a real device (docs/DEVICE_CHECKS.md, check 9;
+docs/DEVICE_CHECKLIST_IOS.md for a full pass).
 
 ## What is where
 
-| Piece | Path | Evidence |
-|---|---|---|
-| Shared domain code, now with iOS targets | `shared/` (`iosArm64`, `iosSimulatorArm64`) | the common tests pass on Kotlin/Native (linuxX64 stand-in), BUILT-HERE; Apple targets CI-LANE-WRITTEN |
-| iOS actuals for `:shared` | `shared/src/iosMain` (UIDevice name; SHA-256 and gunzip over pure-Kotlin cores; POSIX `FileIo`) | pure cores BUILT-HERE (JVM cross-checks); `FileIo` source BUILT-HERE on Linux Native; `Platform.ios.kt` CODE-ONLY |
-| iOS UI core | `composeApp/src/iosMain` (services, `MainViewController`) | CODE-ONLY |
-| The Xcode project spec | `iosApp/project.yml` (XcodeGen) | CI-LANE-WRITTEN (YAML parses; generation never run) |
-| The SwiftUI shell | `iosApp/Clavis/*.swift` | syntax-checked with a Linux Swift 6.0.3 `swiftc -parse` (BUILT-HERE); never compiled against SwiftUI |
-| CI | `.github/workflows/ios.yml`, the `ios` job of `release.yml` | CI-LANE-WRITTEN (`actionlint` clean) |
+| Piece | Path |
+|---|---|
+| Shared domain code with iOS targets | `shared/` (`iosArm64`, `iosSimulatorArm64`) |
+| iOS actuals for `:shared` | `shared/src/iosMain` (device name; SHA-256 and gunzip over pure-Kotlin cores; POSIX `FileIo`) |
+| iOS services and entry point | `composeApp/src/iosMain` |
+| The Xcode project spec | `iosApp/project.yml` (XcodeGen) |
+| The SwiftUI shell | `iosApp/Clavis/*.swift` |
 
 ## The recipe (for the next repo that wants Compose on iOS)
 
@@ -49,30 +47,27 @@ Set your own team in Xcode for a device run; the repository never holds a team i
 ## Identity, privacy and signing
 
 - **Bundle id `com.asoc.clavis`** is written once, in `project.yml` (`PRODUCT_BUNDLE_IDENTIFIER`, marked). `ios.yml` reads
-  it from there. Owner follow-up: a NAMES.md row for it (plan rule R11; NAMES.md is outside this repo) before the App
-  Store Connect record is created, and the name-clearance question ("Clavis Sinica", OQ-4) before any listing.
+  it from there. It is permanent once an App Store Connect record exists, so the name question ("Clavis Sinica",
+  docs/STATUS.md section 4) comes first.
 - **No telemetry, no SDK, no usage-description keys, no entitlements.** Document import goes through the system
   picker; the only network request is a download the learner taps, over HTTPS (App Transport Security at its defaults).
   `PrivacyInfo.xcprivacy` declares no tracking and no collected data, plus two required-reason API categories
   (file timestamps C617.1, system boot time 35F9.1) that the Kotlin/Native runtime and Compose are expected to use;
   App Store Connect's validation is the real test and may ask for more.
-- **The one approved exception (PT:D-BD, 2026-10-14):** crash reports that Apple itself collects for TestFlight and App
+- **The one exception the owner approved (2026-10-14):** crash reports that Apple itself collects for TestFlight and App
   Store builds. The app does not transmit them and adds no crash-reporting or analytics SDK. It applies only once the
   app is distributed through TestFlight or the App Store.
 - **Backup:** `IosAppDirs.EXCLUDE_FROM_BACKUP = true` marks the data directory excluded from iCloud/iTunes backup to mirror
   Android's backup exclusion (PRIVACY.md). Whether that also withholds the document from device-to-device migration is
-  unknown (plan section 8 Q12); flip the constant if the owner prefers the document to travel.
+  unknown; flip the constant if the owner prefers the document to travel.
 - **Signing** lives only in the `apple-release` GitHub environment (`ios.yml`'s disabled `testflight` job). The `.ipa`
   that `release.yml` attaches is unsigned by design.
 - **Icon:** `AppIcon-1024.png` is the desktop icon upscaled and flattened onto the app's paper colour so the asset
   catalog is valid. The owner supplies final art (1024x1024, no alpha).
 
-## Known risks the first macOS run is expected to surface
+## Known gaps
 
-These are guesses at Apple-SDK import shapes that cannot be checked without an Apple SDK; each is isolated to one
-file. `IosServices.kt`: enum import shape of `AVSpeechBoundary`; `NSURLSession` delegate overload signatures and the
-`UnsafeNumber` opt-ins (`IosDownloader.kt`); `UIDocumentPickerViewController(forOpeningContentTypes:asCopy:)`
-(requires the `UniformTypeIdentifiers` cinterop). `project.yml`: whether `embedAndSignAppleFrameworkForXcode` finds the
-framework at the search path given. Fonts: iOS is assumed to supply CJK, Arabic, Devanagari and Hebrew glyphs (D-9);
-the checklist has the per-script screenshots that decide it. 406 of 12,614 recordings are Ogg Vorbis (Latin almost
-entirely) and show no Play control on iOS (`audioFormats` is `wav` and `mp3`).
+- Fonts: iOS is assumed to supply the Japanese, Korean, Chinese, Arabic, Devanagari and Hebrew letters (D-9). A device
+  has to confirm it, script by script.
+- 406 of 12,614 recordings are Ogg Vorbis (almost all Latin). iOS cannot play them, so they show no Play control
+  (`audioFormats` is `wav` and `mp3`).

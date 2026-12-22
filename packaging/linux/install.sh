@@ -3,14 +3,14 @@
 #
 # Input: the tarball made from `./gradlew :composeApp:createDistributable` (the `clavis/` app-image directory,
 # i.e. bin/clavis + lib/ + the bundled JDK 17 runtime), either named on the command line or already unpacked next
-# to this script. Building that tarball is docs/PORTING.md 6.3 LX2; this script does not build anything.
+# to this script. desktop-linux.yml builds that tarball; this script does not build anything.
 #
 #   packaging/linux/install.sh clavis-<v>-linux-arm64.tar.gz     install from a tarball
 #   packaging/linux/install.sh --uninstall                       remove what this script installed
 #
 # Environment: PREFIX (default ~/.local) is where files go. Nothing is written outside it.
 # Status: exercised against the real x86_64 app-image built in the authoring container (docs/STATUS.md section 10); not run on a real Linux desktop; whether the app-image starts on SteamOS or under
-# Termux:X11 is device-verified only (docs/PORTING.md 6.3).
+# Termux:X11 is device-verified only (docs/DEVICE_CHECKLIST_LINUX.md).
 set -euo pipefail
 
 PREFIX="${PREFIX:-$HOME/.local}"

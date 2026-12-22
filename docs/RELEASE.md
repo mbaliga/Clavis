@@ -1,6 +1,6 @@
 # Clavis release procedure
 
-Automated: `.github/workflows/release.yml` builds every artifact in D-16 on its own OS runner when a tag `v<version>` is pushed, and publishes one GitHub Release with `SHA256SUMS.txt`; every job uploads straight into a draft of that Release, never through Actions artifact storage (§8, *Storage*). Manual: bumping, tagging, verifying, and the Play Console. Every secret is optional — without them the workflow still publishes, with `-unsigned` in the Android and macOS file names. This document mirrors `Fyl-Manager/docs/RELEASE.md` where the two projects overlap.
+Automated: `.github/workflows/release.yml` builds every artifact in D-16 on its own OS runner when a tag `v<version>` is pushed, and publishes one GitHub Release with `SHA256SUMS.txt`; every job uploads straight into a draft of that Release, never through Actions artifact storage (§8, *Storage*). Manual: bumping, tagging, verifying, and the Play Console. Every secret is optional — without them the workflow still publishes, with `-unsigned` in the Android and macOS file names. To get a signed Play bundle without a tag, run **Actions → Signed release (Play upload)** by hand (`signed-release.yml`): it attaches the AAB and APK to the run and publishes nothing. The same workflow runs on pull requests, unsigned. `desktop-installers.yml`, `desktop-linux.yml`, `ios.yml` and `ubuntu-touch.yml` build the other platforms' packages on pull requests and keep them for a week. This document mirrors `Fyl-Manager/docs/RELEASE.md` where the two projects overlap.
 
 ## 0. What the workflow produces
 
@@ -34,10 +34,12 @@ Repository secrets (Settings → Secrets and variables → Actions):
 
 | Secret | Content |
 |---|---|
-| `CLAVIS_KEYSTORE_BASE64` | the base64 text (line breaks are tolerated) |
-| `CLAVIS_KEYSTORE_PASSWORD` | store password |
-| `CLAVIS_KEY_ALIAS` | `clavis-upload` |
-| `CLAVIS_KEY_PASSWORD` | key password (same as the store password for PKCS12) |
+| `ANDROID_KEYSTORE_BASE64` | the base64 text (line breaks are tolerated) |
+| `ANDROID_KEYSTORE_PASSWORD` | store password |
+| `ANDROID_KEY_ALIAS` | `clavis-upload` |
+| `ANDROID_KEY_PASSWORD` | key password (same as the store password for PKCS12) |
+
+These are the names the other apps use. The older `CLAVIS_KEYSTORE_BASE64`, `CLAVIS_KEYSTORE_PASSWORD`, `CLAVIS_KEY_ALIAS` and `CLAVIS_KEY_PASSWORD` still work in both workflows.
 
 The Gradle build (`gradle/release-signing.gradle.kts`) decodes the keystore under `composeApp/build/signing/` and signs `assembleRelease` and `bundleRelease` when all four are present; the release workflow checks for all four before labelling the artifacts as signed. Pull-request builds never see secrets. Back the keystore up in the maintainer's password manager and delete `clavis-upload.jks.b64`; `.gitignore` refuses `*.jks`, `*.p12`, `*.b64` and `keystore.properties`. A lost upload key means a Play "upload key reset" request.
 
@@ -73,11 +75,14 @@ No code signing in v1: the MSI is always unsigned and the release notes say so. 
 
 ### 1.4 Google Play Console (once)
 
-Create the app with package `io.github.mbaliga.clavis`. Under *App integrity → Play App Signing* choose **"Export and upload a key from Java keystore"** and upload the *same* key that signs the GitHub APK; if Google generates the app-signing key instead, Play installs and GitHub sideloads carry different certificates and cannot update over each other. Decide once — it cannot be changed later without a key upgrade.
+Create the app with package `com.asoc.clavis`. Under *App integrity → Play App Signing* there are two choices, and the choice cannot be changed later without a key upgrade:
+
+- **Let Google make the app-signing key** (the house default, and the pick here): your keystore is only the upload key, and Google can reset it if it is lost. A copy installed from Play and an APK from GitHub then carry different certificates and cannot update over each other.
+- **Upload your own key**: Play and GitHub copies update over each other, and losing the key loses the app.
 
 ## 2. Before tagging
 
-1. Bump `shared/src/commonMain/kotlin/io/github/mbaliga/clavis/core/ClavisVersion.kt` (`NAME`, and `CODE` to the value `./gradlew :composeApp:clavisVersion` prints for it — `MAJOR·10000 + MINOR·100 + PATCH`; `FsrsTest` fails when the two disagree). The build derives everything else from the version; `preflight` fails a tag that disagrees with `NAME`.
+1. Bump `shared/src/commonMain/kotlin/io/github/mbaliga/clavis/core/ClavisVersion.kt` (`NAME`, and `CODE` to the value `./gradlew :composeApp:clavisVersion` prints for it — §5; `FsrsTest` fails when the two disagree). The build derives everything else from the version; `preflight` fails a tag that disagrees with `NAME`.
 2. `CHANGELOG.md`: move *Unreleased* into `## [X.Y.Z] — YYYY-MM-DD`; every `@Serializable` state change has a *State migration* line, every regenerated pack its version and licence (D-7, D-12); *Known pre-release requirements* keeps the D-18 sentence.
 3. `THIRD_PARTY_NOTICES.md` and `NOTICE`: run the review procedure in `THIRD_PARTY_NOTICES.md`; regenerate the packs' `ATTRIBUTION.md` from the pipeline run that produced the shipped packs — never by hand.
 4. `README.md`, `PRIVACY.md`, `SECURITY.md`, `docs/STORE-LISTING.md`: still true?
@@ -112,22 +117,22 @@ One input, four derived numbers. `gradle/version.gradle.kts` reads `-Pclavis.ver
 | Output | Rule | 0.1.0 | 0.2.0-rc.1 | 1.4.7-beta.3 |
 |---|---|---|---|---|
 | Android `versionName` | the input, verbatim | `0.1.0` | `0.2.0-rc.1` | `1.4.7-beta.3` |
-| Android `versionCode` | `MAJOR·10000 + MINOR·100 + PATCH` | 100 | 200 | 10407 |
+| Android `versionCode` | `MAJOR·1000000 + MINOR·10000 + PATCH·100 + PRE`, PRE as for the `.msi` | 10099 | 20061 | 1040733 |
 | uber-jar name / jpackage default | `MAJOR.MINOR.PATCH` | `0.1.0` | `0.2.0` | `1.4.7` |
 | `.deb` version | `MAJOR.MINOR.PATCH[~pre.N]-1` (`~` sorts before the final, Debian policy) | `0.1.0-1` | `0.2.0~rc.1-1` | `1.4.7~beta.3-1` |
 | `.msi` ProductVersion | `MAJOR.MINOR.(PATCH·100 + PRE)`, PRE: alpha.N → N, beta.N → 30+N, rc.N → 60+N, final → 99 | `0.1.99` | `0.2.61` | `1.4.733` |
 | `.dmg` CFBundleShortVersionString | `(MAJOR == 0 ? 1 : MAJOR).MINOR.PATCH` | `1.1.0` | `1.2.0` | `1.4.7` |
 
-Why three desktop mappings instead of one: jpackage on macOS rejects a leading 0 ("The first number in an app-version cannot be zero or negative", `MacResources.properties`), so 0.x is shifted to 1.x there — cosmetic, because a DMG is a drag-install with no upgrade semantics, and the shift disappears at 1.0.0. Windows allows MAJOR 0 (`[0, 255]`, `WinResources.properties`) but compares `ProductVersion` numerically for upgrades under the fixed `upgradeUuid` (`1b0a9429-3b8e-45a2-9f95-a27591135e75` — never change it), and jpackage's `main.wxs` treats an *equal* version as neither upgrade nor downgrade, i.e. a second copy; encoding the pre-release into BUILD keeps `rc.1 < final` strictly at the cost of Add/Remove Programs showing `0.1.99` for 0.1.0 while the app itself shows the true version. Debian already has `~` for this. The Android `versionCode` follows the brief's scheme; consequences: a pre-release tag shares its final's code, and Play requires a strictly increasing code per upload, so upload **at most one build per X.Y.Z** to Play (the last `-rc` goes to the closed track, the final replaces it only if the rc was never uploaded — otherwise bump PATCH). GitHub Releases have no such constraint.
+Why three desktop mappings instead of one: jpackage on macOS rejects a leading 0 ("The first number in an app-version cannot be zero or negative", `MacResources.properties`), so 0.x is shifted to 1.x there — cosmetic, because a DMG is a drag-install with no upgrade semantics, and the shift disappears at 1.0.0. Windows allows MAJOR 0 (`[0, 255]`, `WinResources.properties`) but compares `ProductVersion` numerically for upgrades under the fixed `upgradeUuid` (`1b0a9429-3b8e-45a2-9f95-a27591135e75` — never change it), and jpackage's `main.wxs` treats an *equal* version as neither upgrade nor downgrade, i.e. a second copy; encoding the pre-release into BUILD keeps `rc.1 < final` strictly at the cost of Add/Remove Programs showing `0.1.99` for 0.1.0 while the app itself shows the true version. Debian already has `~` for this. The Android `versionCode` uses the same numbering (D-33), so every candidate can go to Play and its final still sorts above it. A file in `fastlane/metadata/android/en-US/changelogs/` carries each code's release notes.
 
 Non-tag builds (`CLAVIS_VERSION` unset) carry `ClavisVersion.NAME`; CI's debug APK has its own application id (`.debug`) and is never uploaded anywhere.
 
 ## 6. Google Play
 
 - *Testing → Closed testing*: upload `clavis-X.Y.Z-android.aab` (signed). Personal developer accounts created after 13 November 2023 must run a closed test with at least 12 testers opted in for 14 days before applying for production.
-- *App content → Data safety*: "Does your app collect or share any of the required user data types?" → **No**. Nothing is transmitted; learner state, review log and settings stay on the device; no accounts; crash logs are not collected (crash recovery is local-only, D-11/D-13). Recording downloads are user-initiated fetches of public files over HTTPS and the answer stays **No**; the manifest declares `INTERNET` for exactly that path (packs and voices will use it when they ship). Deletion: uninstall or Settings → Reset everything.
-- Other declarations: Ads → none; App access → no restricted access; Content rating questionnaire (IARC, Education/Reference); Target audience → 18 and over (Clavis is not for children, docs/04-personas.md); News, Government, Financial, Health → no; Privacy policy URL → the raw `PRIVACY.md` of the tagged commit (recommended even though not required for a no-data app).
-- Store listing: copy from `docs/STORE-LISTING.md` only — it is written to D-18 (N=1 stated up front, no forbidden vocabulary). Assets: icon 512 × 512 PNG with alpha (≤ 1 MB), feature graphic 1024 × 500 JPEG/PNG without alpha, ≥ 2 (aim for 4+) phone screenshots and 4+ tablet screenshots, 320–3840 px. The R8 mapping is read from the AAB automatically.
+- *App content → Data safety*: **Yes**, one type: *App interactions*, collected, optional, for app functionality, encrypted in transit, not shared. Tapping Play fetches one public recording from Wikimedia Commons or Tatoeba, and Google counts anything an app sends off the device as collected, so "no data collected" would be false. The full table is in `store/play-console.md`. Everything else stays on the device.
+- Other declarations: Ads → none; App access → no restricted access; Content rating questionnaire (IARC, Education/Reference); Target audience → 18 and over (Clavis is not for children, docs/04-personas.md); News, Government, Financial, Health → no; Privacy policy URL → `https://asystemofcells.com/clavis/privacy` (publish `store/privacy-policy.md` there first).
+- Store listing: copy from `fastlane/metadata/android/en-US/` only — it is written to D-18 (N=1 stated up front, no forbidden vocabulary). Assets: icon 512 × 512 PNG without alpha (≤ 1 MB), feature graphic 1024 × 500 JPEG/PNG without alpha, 2 to 8 phone screenshots (aim for 4+), 320–3840 px; tablet screenshots are optional. The R8 mapping is read from the AAB automatically.
 - Target API: Play requires `targetSdk` 36 for new apps and updates since 2026-08-31 (extension possible to 2026-11-01). The build compiles against and targets API 36 (`gradle/libs.versions.toml`, bumped 2026-09-02); the API-36 device pass in §9 is still open.
 - Promote to production only after the closed-test window and the acceptance pass.
 
@@ -151,9 +156,8 @@ Non-tag builds (`CLAVIS_VERSION` unset) carry `ClavisVersion.NAME`; CI's debug A
 
 ## 9. Open items before the first stable tag
 
-- **API-36 device pass** (`compileSdk`/`targetSdk` are 36 since 2026-09-02, both workflows install `platforms;android-36` and `build-tools;36.0.0`, `docs/build-platform.md` §5 records the green build): test on an API 36 emulator — predictive back through the navigation (a `PredictiveBackHandler` now covers modal states in code; the actual swipe-preview animation still needs confirming on-device), edge-to-edge insets, Arabic line height (`elegantTextHeight` is ignored from 36), TalkBack, RTL, 200 % font scale, ≥ 600 dp widths. This is the item the `0.1.0-rc.1` tag is standing in for: no emulator/KVM is available in the environment that prepared this release candidate, so none of the above has actually been exercised on a device yet.
-- **Font content, not just the notice**: `THIRD_PARTY_NOTICES.md` now matches what the bundled `.ttf` files' own `name` tables say (verified by extracting them directly) — but that extraction also surfaced that the Hebrew/Japanese/Korean/Chinese files are the **Thin** (weight 100) static instance, not Regular, so the un-weighted `Font()` calls in `Platform.desktop.kt` render Thin-weight fallback glyphs for those scripts. Decide whether Thin was intentional or re-fetch the Regular-weight statics from upstream and re-verify rendering.
-- **Name**: "Clavis" is a working name; only a preliminary web search has been done, not a cleared trademark check — that precedes the first store listing.
+- **Device pass**: `DEVICE_CHECKS.md`, twelve checks. No build has been run on a real device. The repeatable part is automated (every screen right-to-left and at 2× text, a semantics and touch-target audit, D-29); what a phone has to show is the back-gesture preview, the edges of the screen, Arabic line height, TalkBack and an update over a previous build.
+- **Name**: "Clavis" is a working name. Clearance comes before the first store listing (STATUS.md §4).
 
 ## 10. Rollback
 

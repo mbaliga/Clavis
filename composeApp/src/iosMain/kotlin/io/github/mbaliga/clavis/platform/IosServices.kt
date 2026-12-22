@@ -16,38 +16,16 @@ import kotlinx.cinterop.useContents
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import platform.AVFoundation.AVAudioPlayer
-import platform.AVFoundation.AVAudioSession
-import platform.AVFoundation.AVAudioSessionCategoryPlayback
-import platform.AVFoundation.AVSpeechBoundary
-import platform.AVFoundation.AVSpeechSynthesisVoice
-import platform.AVFoundation.AVSpeechSynthesizer
-import platform.AVFoundation.AVSpeechUtterance
-import platform.AVFoundation.AVSpeechUtteranceDefaultSpeechRate
-import platform.AVFoundation.stop
-import platform.Foundation.NSFileManager
-import platform.Foundation.NSFileSize
-import platform.Foundation.NSNumber
-import platform.Foundation.NSSearchPathDirectory
-import platform.Foundation.NSURL
-import platform.Foundation.NSURLIsExcludedFromBackupKey
-import platform.Foundation.NSUserDomainMask
-import platform.Foundation.NSApplicationSupportDirectory
-import platform.Foundation.NSCachesDirectory
-import platform.Foundation.NSData
-import platform.Foundation.dataWithContentsOfFile
-import platform.Foundation.setValue
-import platform.UIKit.UIActivityViewController
-import platform.UIKit.UIDocumentPickerDelegateProtocol
-import platform.UIKit.UIDocumentPickerViewController
-import platform.UIKit.popoverPresentationController
+import platform.AVFAudio.*
+import platform.Foundation.*
+import platform.UIKit.*
 import platform.UniformTypeIdentifiers.UTType
 import platform.darwin.NSObject
 
 /**
  * Application Support/Clavis for the learner document, Caches/Clavis for caches, `<data>/downloads` for clips.
  * [excludeFromBackup] mirrors Android's cloud-backup exclusion (PRIVACY.md); whether that also withholds the
- * document from device-to-device migration is unverified (docs/PORTING.md section 8, Q12) and is the one switch to flip.
+ * document from device-to-device migration is unverified (docs/DEVICE_CHECKLIST_IOS.md 1.4) and is the one switch to flip.
  */
 @OptIn(ExperimentalForeignApi::class)
 class IosAppDirs(excludeFromBackup: Boolean = EXCLUDE_FROM_BACKUP) : AppDirs {
@@ -224,7 +202,7 @@ class IosShare : ShareSheet {
 
 /**
  * The iOS bundle: every service enabled, with the formats AVAudioPlayer decodes (no Ogg: about 3.2% of recordings,
- * almost all of Latin, then show no Play control, docs/PORTING.md section 6.1) and the phone dust cap.
+ * almost all of Latin, then show no Play control, docs/DEVICE_CHECKLIST_IOS.md 2.3) and the phone dust cap.
  */
 fun iosServices(dirs: AppDirs = IosAppDirs()): PlatformServices = PlatformServices(
     dirs = dirs,

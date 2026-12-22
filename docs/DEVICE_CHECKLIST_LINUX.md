@@ -1,16 +1,17 @@
-# Linux device checklist (owner pass, step LX4)
+# Linux: full device pass
 
-What the authoring container did (x86_64, Xvfb, software rendering, no GPU, no audio device, no Wayland, no real
-desktop session) is recorded in `STATUS.md` section 10. Every row below that is not marked otherwise is
-**NEEDS-DEVICE-VALIDATION**. Mark each row with the date, the machine, the distro and the artefact (tarball, `.deb`,
-Flatpak). Targets named by the plan: Steam Deck (Desktop Mode, then Gaming Mode), the RedMagic under Termux:X11, and
+The short version, all platforms together, is `DEVICE_CHECKS.md`.
+
+CI installs the `.deb` and the tarball on a clean runner and starts the app under a virtual display (software rendering,
+no graphics card, no sound, no real desktop). Every row below needs a real machine. Mark each row with the date, the
+machine, the distro and the artefact (tarball, `.deb`, Flatpak). Machines that matter: Steam Deck (Desktop Mode, then Gaming Mode), the RedMagic under Termux:X11, and
 an ordinary Plasma and GNOME desktop for HiDPI.
 
 ## 0. Get the artefact
 
 | # | Step |
 |---|---|
-| 0.1 | Run **Actions > Desktop Linux > Run workflow** (or push to a public `main`). Read the first red step: the arm64 job, the Xvfb launch step and `flatpak-builder` have never run on a hosted runner. |
+| 0.1 | Open the pull request's **Desktop Linux** run (or run it by hand from Actions). |
 | 0.2 | Download `clavis-linux-x86_64` or `clavis-linux-arm64` (tarball, `.deb`, jar, a launch screenshot) and, for Flatpak, `clavis-flatpak-<arch>` (`io.github.mbaliga.Clavis-<arch>.flatpak`). |
 | 0.3 | Verify with `SHA256SUMS.txt` when the files come from a tagged Release (`release.yml`). |
 
@@ -18,11 +19,11 @@ an ordinary Plasma and GNOME desktop for HiDPI.
 
 | # | Check | Result |
 |---|---|---|
-| 1.1 | Tarball: `tar -xzf clavis-<v>-linux-<arch>.tar.gz && packaging/linux/install.sh <tarball>` (as your own user). A menu entry appears; `~/.local/bin/clavis` starts it. (`install.sh` itself, run on the x86_64 tarball in the container: BUILT-HERE; the desktop-menu entry appearing: unverified.) | |
+| 1.1 | Tarball: `tar -xzf clavis-<v>-linux-<arch>.tar.gz && packaging/linux/install.sh <tarball>` (as your own user). A menu entry appears; `~/.local/bin/clavis` starts it. | |
 | 1.2 | The icon shows in the menu and on the window (the `.desktop` file points at `lib/Clavis.png`). | |
 | 1.3 | `.deb`: `sudo apt install ./clavis_<v>_<arch>.deb`, then `clavis`. Uninstall leaves the learner data. | |
 | 1.4 | Flatpak: `flatpak install --user ./io.github.mbaliga.Clavis-<arch>.flatpak`, then `flatpak run io.github.mbaliga.Clavis`. | |
-| 1.5 | `install.sh --uninstall` removes only what it installed (BUILT-HERE on a stub and on the real tarball). | |
+| 1.5 | `install.sh --uninstall` removes only what it installed (tested in CI on the real tarball). | |
 
 ## 2. Rendering and input
 
@@ -53,6 +54,6 @@ an ordinary Plasma and GNOME desktop for HiDPI.
 
 ## 5. Owner decisions this pass feeds
 
-Flatpak app id (NAMES.md row first, plan rule R11; the manifest proposes `io.github.mbaliga.Clavis`), Flathub submission
+Flatpak app id (the manifest proposes `io.github.mbaliga.Clavis`), Flathub submission
 (needs a public repository and id verification), whether to keep the `--share=network` permission, and whether the
 Flatpak needs a document portal for Import/Export.

@@ -1,4 +1,4 @@
-// Ubuntu Touch shell for the FROZEN ten-language Clavis reference build (docs/PORTING.md 6.2, D-32 Option A).
+// Ubuntu Touch shell for the FROZEN ten-language Clavis reference build (docs/DECISIONS.md D-32).
 // This is a web page in a WebView, not the native Clavis app. All logic lives in www/index.html.
 // Evidence: CODE-ONLY. qmllint-clean as syntax; Morph.Web is not installable off a Lomiri device, so nothing
 // here has been loaded by a real Morph WebView (see docs/DEVICE_CHECKLIST_UT.md).

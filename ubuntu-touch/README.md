@@ -1,20 +1,30 @@
-# ubuntu-touch: the Clavis reference build as a click
+# Clavis on Ubuntu Touch
 
-**This is a reframe, not a port.** Clavis (Kotlin Multiplatform) has no Ubuntu Touch target: a click cannot run a
-JVM/AWT app and Compose Multiplatform has no Native Linux target (`docs/PORTING.md` section 4). What this directory
-packages is the **frozen ten-language web build** (`pipeline/pack_web.py` on the committed packs, the same page
-`release.yml` publishes as `clavis-<v>-web.html`) inside a QML `WebView`. It is labelled "Clavis (reference build)" in
-the manifest title, the launcher entry and the release notes. It is never "Clavis on Ubuntu Touch", and it has none of
-the native app's features (17 languages, council of voices, downloads, Android/iOS/desktop storage).
+Two clicks are built here (docs/DECISIONS.md D-32). Neither has been started on a phone.
 
-Authority: owner request 2026-11-17 (build for Ubuntu Touch on GitHub Actions), which overrides the plan's proposed
-no-port line. D-32 Option A (relax D-1 for exactly this artefact) is treated as taken for this build; the owner should
-record it in `docs/DECISIONS.md` (see `docs/STATUS.md` section 9).
+| | `native/` | the rest of this directory |
+|---|---|---|
+| Click name | `clavis.asoc` | `clavis-reference.mbaliga` |
+| What it is | **the app itself**: the same Compose Desktop build as Linux arm64, with its own Java runtime | the frozen ten-language web build in a web view, titled "Clavis (reference build)" |
+| Architecture | arm64 | all |
+| Permissions | `unconfined` (a Java runtime cannot start under the confined template); OpenStore reviews it by hand | `webview` only, no network |
+| Learner data | `~/.local/share/Clavis/` | the web view's own storage |
 
-Evidence classes: **BUILT-HERE**, **CI-LANE-WRITTEN**, **CODE-ONLY**, **NEEDS-DEVICE-VALIDATION**.
+## The app (`native/`)
+
+`stage.sh` unpacks the Linux arm64 app-image next to `clavis-launch.sh`, the manifest, the desktop file and the icon;
+Clickable packs it. The launcher finds the X display that Lomiri gives the app through Xwayland, picks a scale from the
+screen, and writes a launch log to `~/.cache/clavis/launch.log`. `packaging/linux/check-skiko-arm64.sh` checks that the
+graphics library runs on the glibc Ubuntu Touch has. `review-click.py` accepts the one permission this click is known to
+need and fails on any other finding. The route is the one the Typewright click uses.
+
+What only a phone can tell: whether the window opens under Xwayland, takes touch, brings up the on-screen keyboard and
+survives being sent to the background (docs/DEVICE_CHECKS.md, check 11).
+
+## The reference build
 
 ```
-qml/Main.qml            Window + Morph.Web WebView on ../www/index.html; refuses non-file navigation.   CODE-ONLY
+qml/Main.qml            Window + Morph.Web WebView on ../www/index.html; refuses non-file navigation
 manifest.json.in        click manifest (arch "all", framework ubuntu-sdk-20.04)
 clavis.apparmor         policy group `webview` only, no `networking`
 clavis.desktop.in       launcher entry

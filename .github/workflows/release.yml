@@ -464,10 +464,10 @@ jobs:
           gh release upload "$RELEASE_TAG" dist/* --clobber || { sleep 30; gh release upload "$RELEASE_TAG" dist/* --clobber; }
 
   # ---------------------------------------------------------------------------------------------------------
-  # iOS: an UNSIGNED device .ipa (docs/PORTING.md 6.1, I5). It cannot be installed as is: it exists so the archive step
+  # iOS: an UNSIGNED device .ipa (docs/DECISIONS.md D-32). It cannot be installed as is: it exists so the archive step
   # is proven on every release and so the owner can re-sign it with their own team (a free personal team works for
   # 7 days on their own devices) without a Mac-side Gradle build. App Store / TestFlight delivery is ios.yml's gated
-  # `testflight` job, never this one. EVIDENCE CLASS: CI-LANE-WRITTEN (not yet run).
+  # `testflight` job, never this one. ios.yml builds the same shell for the simulator on every pull request.
   ios:
     name: iOS unsigned .ipa (macos-latest, arm64)
     needs: preflight

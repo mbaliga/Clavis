@@ -1,6 +1,4 @@
-# iOS / iPadOS lane (docs/PORTING.md 6.1, steps I1-I4; owner directive 2026-11-17: iOS builds happen on GitHub Actions).
-# EVIDENCE CLASS: CI-LANE-WRITTEN. Nothing in this file has run yet; the Kotlin and Swift it builds have never been
-# compiled on a Mac (the authoring container is Linux). The first red run is expected to be real findings: read the log.
+# iOS / iPadOS lane (docs/DECISIONS.md D-32; owner directive 2026-11-17: iOS builds happen on GitHub Actions).
 #
 #  ios-shared-tests  :shared:iosSimulatorArm64Test, the 190+ common domain tests on the iOS simulator (Kotlin/Native).
 #  ios-simulator     builds the Compose framework, generates the Xcode project (XcodeGen), builds the SwiftUI shell for
@@ -11,7 +9,7 @@
 #                    reviewer approves the `apple-release` environment, which is where the signing secrets live. The
 #                    repository holds no signing material and no secret is referenced outside that one job.
 #
-# Billing: hosted macOS minutes are free on a PUBLIC repository (the owner chose to make Clavis public, plan OQ-40) and
+# Billing: hosted macOS minutes are free on a PUBLIC repository (this one is) and
 # billed at a multiple on a private one. So push and pull_request triggers run only when the repository is public;
 # `workflow_dispatch` always runs. The trigger paths keep docs-only changes from starting a 30-minute macOS build.
 #
@@ -144,7 +142,13 @@ jobs:
             ARCHS=arm64 ONLY_ACTIVE_ARCH=YES CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
             MARKETING_VERSION='${{ steps.meta.outputs.marketing }}' CURRENT_PROJECT_VERSION='${{ steps.meta.outputs.build }}' \
             GRADLE_OPTS="${GRADLE_JVMARGS}" \
-            | tee xcodebuild.log | tail -n 40
+            2>&1 | tee xcodebuild.log | tail -n 40
+
+      # The Kotlin compiler reports in the middle of the log; the tail above shows only its last lines.
+      - name: Every compiler error
+        if: failure()
+        working-directory: iosApp
+        run: grep -E '(^|[^a-z])(e: |error: )' xcodebuild.log | sort -u | head -n 200 || true
 
       - name: Launch on an iPhone and an iPad simulator and keep the process alive for 20 s
         env:

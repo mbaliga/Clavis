@@ -1,4 +1,6 @@
-# Ubuntu Touch device checklist (owner pass, step UT1)
+# Ubuntu Touch reference build: full device pass
+
+The short version, all platforms together, is `DEVICE_CHECKS.md`.
 
 Everything below is **NEEDS-DEVICE-VALIDATION**: no row has been seen working on a Lomiri device. The artefact is the
 **reference build** (frozen ten-language web page in a WebView), not the native app. Mark each row with the date, the
@@ -8,9 +10,9 @@ device, the Ubuntu Touch version (24.04-1.x or 2.x) and the click version.
 
 | # | Step | Who |
 |---|---|---|
-| 0.1 | Run **Actions > Ubuntu Touch (reference build click) > Run workflow**. Read the first red step: the Clickable step has never run (needs Docker pulling the ubuntu-sdk-20.04 image). Download the `clavis-reference-click` artefact. | owner |
+| 0.1 | Download the reference click from the pull request's **Ubuntu Touch** run. | owner |
 | 0.2 | Install the click on the device (`clickable install` or the click file via adb/ssh). Assumption UA02 (a framework `ubuntu-sdk-20.04` click installs on 24.04-2.x) is unverified. | owner |
-| 0.3 | Fill the OWNER-FILL items in `ubuntu-touch/CMakeLists.txt` (app id, maintainer) and add the NAMES.md row first (program rule R11). | owner |
+| 0.3 | Fill the OWNER-FILL items in `ubuntu-touch/CMakeLists.txt` (app id, maintainer). | owner |
 
 ## 1. Does the shell run
 

@@ -101,9 +101,9 @@ Clavis/
   `io.github.mbaliga.clavis.ui.theme`; generated resources `io.github.mbaliga.clavis.resources.Res`
   (configured via `compose.resources { packageOfResClass }`; generated under
   `composeApp/build/generated/compose/resourceGenerator/kotlin/`).
-- Android ids: applicationId `io.github.mbaliga.clavis`; debug adds `.debug`. `versionCode` /
+- Android ids: applicationId `com.asoc.clavis` (the Kotlin packages and `namespace` keep `io.github.mbaliga.clavis`); debug adds `.debug`. `versionCode` /
   `versionName` and the desktop package versions are derived by `gradle/version.gradle.kts` from
-  `-Pclavis.version` / `CLAVIS_VERSION` / `ClavisVersion.NAME` (0.1.0 → versionCode 100; no literal
+  `-Pclavis.version` / `CLAVIS_VERSION` / `ClavisVersion.NAME` (0.1.0 → versionCode 10099, 0.1.0-rc.2 → 10062; no literal
   fallback is left in `composeApp/build.gradle.kts` — a broken version input fails the build at
   configuration time instead). Scheme and per-OS mapping:
   `docs/RELEASE.md` §5; `./gradlew :composeApp:clavisVersion` prints the resolved values.
@@ -112,7 +112,7 @@ Clavis/
   per-OS package versions (deb `0.1.0-1`, msi `0.1.99`, dmg `1.1.0` for app 0.1.0; RELEASE.md §5).
   MSI `upgradeUuid` is fixed to `1b0a9429-3b8e-45a2-9f95-a27591135e75`; never change it.
 - Release signing is opt-in through `composeApp/keystore.properties` or the `CLAVIS_KEYSTORE_*`
-  environment (`gradle/release-signing.gradle.kts`); absent, `assembleRelease` stays unsigned.
+  environment (`gradle/release-signing.gradle.kts`; `release.yml` fills it from the `ANDROID_*` or `CLAVIS_*` secrets); absent, `assembleRelease` stays unsigned.
 - No extra jlink modules are configured. If a runtime `ClassNotFoundException` appears in a
   packaged app, run `./gradlew :composeApp:suggestRuntimeModules` and add the result to
   `nativeDistributions { modules(...) }`.
