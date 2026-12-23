@@ -51,6 +51,8 @@ jobs:
           ./gradlew :composeApp:desktopTest --no-daemon --stacktrace --console=plain "-Dorg.gradle.jvmargs=${GRADLE_JVMARGS}" -Pkotlin.daemon.jvmargs=-Xmx1536m
           for attempt in 1 2 3; do
             if ./gradlew :composeApp:packageDmg --no-daemon --stacktrace --console=plain "-Dorg.gradle.jvmargs=${GRADLE_JVMARGS}" -Pkotlin.daemon.jvmargs=-Xmx1536m; then break; fi
+            # Gradle prints only the path of jpackage's own error text.
+            find composeApp/build/compose/logs -name '*-err.txt' -size +0 -exec tail -n 20 {} + || true
             if [ "$attempt" = 3 ]; then exit 1; fi
             sleep 20
           done

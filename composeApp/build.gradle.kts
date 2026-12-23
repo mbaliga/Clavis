@@ -44,6 +44,9 @@ afterEvaluate {
             exePackageVersion = clavisMsiVersion
         }
         macOS {
+            // The .app image that goes into the .dmg takes this one, not dmgPackageVersion, and jpackage
+            // rejects its leading 0 just the same.
+            packageVersion = clavisDmgVersion
             dmgPackageVersion = clavisDmgVersion
             pkgPackageVersion = clavisDmgVersion
         }
@@ -224,7 +227,7 @@ compose.desktop {
             // packageVersion is set exclusively by the afterEvaluate block above (clavisBaseVersion);
             // no literal fallback is kept here (see the "versioning (release)" block's comment at
             // the top of this file). jpackage on macOS still rejects a leading 0, which is why
-            // clavisDmgVersion (gradle/version.gradle.kts) substitutes MAJOR=1 for the .dmg only.
+            // clavisDmgVersion (gradle/version.gradle.kts) substitutes MAJOR=1 for the .app and the .dmg only.
             description = "Nine languages, one lexicon: offline-first language learning from parallel comics."
             vendor = "mbaliga"
             copyright = "Copyright 2026 mbaliga. App code licensed separately from the CC BY-SA data pack."
