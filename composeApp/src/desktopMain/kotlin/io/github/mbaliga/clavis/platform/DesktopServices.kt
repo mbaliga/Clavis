@@ -19,6 +19,7 @@ import java.io.BufferedInputStream
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.File
+import java.io.IOException
 import java.io.InputStream
 import java.util.concurrent.TimeUnit
 import javax.sound.sampled.AudioFormat
@@ -305,11 +306,31 @@ class DesktopFileImporter : FileImporter {
     }
 }
 
+/** The learner's record as a file, through the same AWT dialogs. */
+class DesktopBackupFiles : BackupFiles {
+    override suspend fun save(name: String, text: String): Boolean? = withContext(Dispatchers.IO) {
+        val f = pick("Save your record", FileDialog.SAVE, name) ?: return@withContext null
+        try { f.writeText(text); true } catch (e: IOException) { false }
+    }
+
+    override suspend fun open(): String? = withContext(Dispatchers.IO) {
+        val f = pick("Open a record", FileDialog.LOAD, null) ?: return@withContext null
+        try { f.inputStream().use { readBoundedText(it, BackupFiles.MAX_BYTES) } } catch (e: IOException) { throw ImportRefusedException(Copy.NOT_A_BACKUP) }
+    }
+
+    private fun pick(title: String, mode: Int, name: String?): File? {
+        val dlg = FileDialog(null as Frame?, title, mode)
+        if (name != null) dlg.file = name
+        dlg.isVisible = true
+        return File(dlg.directory ?: return null, dlg.file ?: return null)
+    }
+}
+
 /**
- * Reads at most [ImportLimits.MAX_BYTES] from [input] and refuses a longer stream or one that is
+ * Reads at most [max] bytes from [input] and refuses a longer stream or one that is
  * not mostly text (a binary renamed `.srt`) with an [ImportRefusedException] the UI toasts.
  */
-internal fun readBoundedText(input: InputStream): String {
+internal fun readBoundedText(input: InputStream, max: Long = ImportLimits.MAX_BYTES): String {
     val out = ByteArrayOutputStream()
     val buf = ByteArray(64 * 1024)
     var total = 0L
@@ -317,7 +338,7 @@ internal fun readBoundedText(input: InputStream): String {
         val n = input.read(buf)
         if (n < 0) break
         total += n
-        if (total > ImportLimits.MAX_BYTES) throw ImportRefusedException(Copy.IMPORT_TOO_LARGE)
+        if (total > max) throw ImportRefusedException(Copy.IMPORT_TOO_LARGE)
         out.write(buf, 0, n)
     }
     val text = out.toByteArray().decodeToString()
@@ -343,6 +364,7 @@ fun desktopServices(root: File? = null): PlatformServices {
         importer = DesktopFileImporter(),
         downloader = HttpDownloader(),
         share = DesktopShare(),
+        backup = DesktopBackupFiles(),
         reducedMotion = ::platformReducedMotion,
         audioFormats = DesktopAudioPlayer.FORMATS,
         canDownload = true,

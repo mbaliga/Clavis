@@ -31,6 +31,8 @@ object Copy {
     const val GETTING_TO_KNOW = "getting to know you"
     const val PATH_YOU_CHOSE = "the path you chose"
     const val HELD = "held for this session"
+    /** Home-screen widgets: the lane a session was started in from a widget (`ClavisEngine.startLaneSession`). No web-build original. */
+    const val HOME_SCREEN = "chosen on your home screen"
     const val ECHO = "an echo from earlier"
     /** D-14: `chooseLane` guard when no active lane has scenes. */
     const val NOTHING_ELSE_OPEN = "nothing else is open"
@@ -79,7 +81,7 @@ object Copy {
     const val COACH_READ =
         "First one: the highlighted words are probably new to you. Tap any word to hear it and see where it comes from — tapping also flips it between \"new to me\" and \"I know this\". Then be honest with the two buttons below."
     const val FLUENCY_COPY = "You should know everything here — enjoy the read. Tap anything that's actually unfamiliar."
-    fun untestedCopy(lang: String): String = "Everything looks new because $lang is untested — a three-minute test in You fixes that."
+    fun untestedCopy(lang: String): String = "Every word here counts as new to you. If you already know some $lang, its three-minute check in You changes that."
     fun readCountCopy(n: Int, cov: Double): String =
         "$n word${if (n == 1) "" else "s"} here ${if (n == 1) "is" else "are"} probably new; the rest you know (${pct(cov)} of the bubble)."
     const val TOO_HARD = "Too hard"
@@ -182,7 +184,7 @@ object Copy {
     const val LP_WATCHING = "still watching you"
     const val LP_FAST = "improving fast"
     const val LP_STEADY = "steady"
-    const val ASSUMES_UNTESTED = "nothing (untested)"
+    const val ASSUMES_UNTESTED = "nothing (not checked)"
     fun laneMeta(lpv: String, due: Int, held: Int, readable: Double, newToday: Int, newPerDay: Int, assumes: String): String =
         "$lpv · $due ready · $held held · ${pct(readable)} readable · new today $newToday/$newPerDay · assumes $assumes"
     fun lookAlikes(items: List<Pair<String, Int>>): String =
@@ -202,18 +204,26 @@ object Copy {
 
     // ---------- Learn, §7.2 ----------
     const val BEGIN = "Begin"
-    fun pulling(n: Int): String = "$n word${if (n == 1) "" else "s"} pulling"
-    const val TWO_MINUTE_DIP = "a two-minute dip"
-    const val POOL_DUE = "The pool stirs and glows when words are ready to come back. Tap to begin."
-    const val POOL_STILL = "A still pool — nothing is overdue. A session will meet a few new words."
-    const val BEFORE_FIRST_DIP = "Before your first dip"
+    fun pulling(n: Int): String = "$n word${if (n == 1) "" else "s"} ready"
+    const val TWO_MINUTE_DIP = "about two minutes"
+    const val POOL_DUE = "Some words are ready to come back. Tap Begin to meet them again."
+    const val POOL_STILL = "Nothing is waiting. Tap Begin to meet a few new words."
+    const val BEFORE_FIRST_DIP = "If you already know some of these"
     const val BEFORE_FIRST_DIP_COPY =
-        "Three minutes per language: you'll see words and say if you know them. Without this, Clavis treats that language as brand new."
+        "Take the check for that language, about three minutes: you see words and say whether you know them, so they do not come back as new. New to a language? Skip this."
     const val HOW_MUCH = "How much comic you can read"
     const val HOW_MUCH_FOOTER = "The only score here: bubbles you could read with no help [1]. It grows as words take root."
     const val JUST_READING = "Just reading"
     const val JUST_READING_COPY = "Read the comic itself — no grading, no clock. Words merely met now are relearned faster later [15][17]."
     const val OPEN_COMIC = "Open the comic"
+    /** Learn before the first session: what Begin does and in which languages (first run, for someone who has read nothing else). */
+    const val FIRST_SESSION = "Your first session"
+    fun firstSession(n: Int, langs: List<String>): String =
+        "Tap Begin. You read $n short speech bubbles from a comic, one at a time, in " +
+            (if (langs.size <= 1) langs.firstOrNull().orEmpty() else langs.dropLast(1).joinToString(", ") + " and " + langs.last()) +
+            ". Words that are probably new to you are highlighted: tap one to see how it sounds and where it comes from. The English is one tap away."
+    /** The lane row's two words that explain themselves nowhere else (USABILITY U7). */
+    const val LANES_GLOSS = "Ready: words due to come back. Pin: keep every session in one language."
     const val START_SESSION_ARIA = "Start a session"
 
     // ---------- You, §7.8 ----------
@@ -222,13 +232,13 @@ object Copy {
     const val YOU_DAYS = "days you showed up"
     const val YOU_RECALL = "recall when asked"
     val YOU_HEADERS: List<String> = listOf("Language", "Assumes you know", "Held", "Ready", "Readable", "Recall", "Mix-ups")
-    const val NOTHING_UNTESTED = "nothing — untested"
+    const val NOTHING_UNTESTED = "nothing: not checked"
     const val DASH = "—"
     const val YOU_FOOTER =
         "\"Readable\" = share of that language's bubbles you could read unaided [1]. \"Mix-ups\" counts times a neighbouring language's look-alike fooled you [9] — the interference your future self will thank you for measuring. Terms are defined in Evidence & credits."
     const val BASELINE_TESTS = "Baseline tests"
     fun knows(band: String): String = "· knows $band"
-    const val UNTESTED = "· untested"
+    const val UNTESTED = "· not checked"
     const val RETAKE = "Retake"
     const val TAKE_TEST = "Take test"
     const val YOUR_DATA = "Your data"
@@ -240,7 +250,29 @@ object Copy {
     const val ERASED = "Everything was erased"
     const val NOT_A_BACKUP = "That doesn't look like a Clavis backup"
     /** The stored document could not be decoded; it was renamed `clavis-state.json.corrupt-<epoch>` beside the fresh one. */
-    const val STATE_UNREADABLE = "Your previous record could not be read; a copy was kept beside it."
+    const val STATE_UNREADABLE = "Your previous record could not be read. It is kept on this device."
+    /** The card that stays until dismissed (USABILITY U10): the toast above is gone in two seconds. */
+    const val UNREADABLE_EYEBROW = "Your previous record"
+    const val UNREADABLE_COPY =
+        "It could not be read, so Clavis started a new one. The old one is kept on this device and nothing overwrites it. Trying again can help after an update."
+    const val UNREADABLE_RETRY = "Try it again"
+    const val UNREADABLE_SAVE = "Save it as a file"
+    const val DISMISS = "Dismiss"
+    const val STILL_UNREADABLE = "It still cannot be read. Nothing was changed."
+    /** Your data, as files. */
+    const val DATA_COPY = "Everything you have learned here lives on this device only. Save it as a file to back it up or to carry on on another device."
+    const val DATA_TEXT_COPY = "Copy the text to back up or move devices; paste it back to restore."
+    const val BACKUP_SAVE = "Save to a file"
+    const val BACKUP_OPEN = "Open a file"
+    const val BACKUP_AS_TEXT = "Use text instead"
+    const val BACKUP_SAVED = "Saved"
+    const val BACKUP_NOT_SAVED = "The file could not be saved there"
+    const val BACKUP_REPLACE = "Replace the record on this device with the one in that file? The one here is set aside, not erased."
+    const val BACKUP_REPLACE_YES = "Replace"
+    const val NO_FILE_PICKER = "This device has no file picker"
+    const val TOO_LONG_TO_COPY = "Your record is too long to copy as text. Save it to a file instead."
+    /** Characters of a record the clipboard is asked to carry; Android refuses about four times this and stops the app. */
+    const val CLIPBOARD_MAX = 120_000
     /** User-media import limits (`ImportLimits`). */
     const val IMPORT_TOO_LARGE = "That file is bigger than 2 MB — Clavis reads short texts: lyrics, subtitles, a chapter"
     const val IMPORT_NOT_TEXT = "That file doesn't look like text"
@@ -250,11 +282,15 @@ object Copy {
 
     // ---------- Settings / misc, §7.9, §8 ----------
     const val ERASE_CONFIRM = "Erase all local progress?"
-    const val LOADING = "Filling the pool…"
+    const val LOADING = "Opening the comic…"
     fun couldNotLoad(message: String): String = "Could not load: $message"
     fun noVoice(lang: String): String = "No $lang voice on this device — install one in your system TTS settings"
     fun noVoiceLetters(lang: String): String = "No $lang voice on this device"
     const val HEAR_IT = "Hear it"
+
+    // ---------- the page image (USABILITY U16) ----------
+    const val PAGE_FAILED = "This page could not be shown. The line under it still works."
+    const val PAGE_RETRY = "Try again"
 
     // ---------- Story, §7.11 ----------
     fun storyLettered(lang: String): String = "The page is lettered in $lang — tap a balloon to hear it and jump to its line."

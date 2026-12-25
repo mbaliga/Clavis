@@ -548,3 +548,89 @@ up" is a streak in disguise, D-15; the 27 minutes of baseline checks before the 
 session; whether Cosmos needs a list view for assistive technology) are for the maintainer.
 
 **Status.** Record.
+
+## D-31 · Home-screen widgets draw from a published snapshot; "Word due" opens the review instead of grading
+
+**Decision.** The Android home-screen widgets (docs/widgets.md) never read `clavis-state.json` or
+the packs. When the activity stops while a widget is placed, the app builds a small projection of
+the live engine (`WidgetSnapshots.build`) and writes it to `noBackupFilesDir/widgets/glance.json`
+(removing the last widget deletes it); the widgets draw from that file alone, and each lane carries
+its cards' due times so counts stay true as time passes without the app. The "Word due" widget is read-only: it shows the next word's line with the word
+gapped, and its tap opens a session held in that lane (`ClavisEngine.startLaneSession`), which
+serves that word first and, not being a Paths choice, leaves `state.intent` and the Paths log
+(H8's data) alone.
+
+**Why.** The UI thread is the document's only mutator and the store is owned by the activity
+together with activity-bound services (the file picker, the share sheet), so a widget that wrote the
+document would need an application-scoped store and a booted engine inside a broadcast — a
+refactor out of proportion to a widget. Grading on the home screen would also break two product
+rules: every encounter is anchored to a comic page (05-information-architecture §4.2), and the
+cloze grade depends on response time. Loading 20 MB of packs inside a broadcast's ten seconds was
+the other alternative and was rejected for the same budget.
+
+**Cost.** Words held and bubbles readable on a widget are as of the last time the app stopped (the
+widgets print that time). While a widget is placed, the snapshot duplicates a few kilobytes of
+learner state on disk, outside every backup.
+
+**Reopen** when the store moves to application scope; then "Word due" can become a `choice` widget,
+if a home-screen answer can be made honest about its missing page and timing.
+
+**Status.** Settled (implemented 2026-11-04; device behaviour not yet verified).
+
+## D-32 · iPhone, iPad, Linux arm64, Ubuntu Touch, Mac and Windows are built from the same code
+
+**Status: built on the owner's request of 2026-11-17 (GitHub Actions builds for iOS, macOS, Windows and Ubuntu Touch;
+Apple ids `com.asoc.<appname>`). Merging the release candidate confirms it.** Amends D-1's target list.
+
+**Decision.**
+
+1. *iPhone and iPad* are product targets, built from `:shared` and `:composeApp` (`iosArm64`, `iosSimulatorArm64`)
+   inside a thin SwiftUI shell under `iosApp/`. No new product scope: D-3, D-8, D-9, D-12, D-13 and D-18 apply unchanged.
+   The build is unsigned; distribution waits for the Apple Developer Program.
+2. *Linux* gains arm64, a per-user tarball and a Flatpak beside the `.deb`. That is more ways to install one build, not
+   a new target. macOS stays Apple silicon only and Windows stays x64 only until someone asks.
+3. *Ubuntu Touch* gets the app itself: the Compose Desktop build with its own arm64 Java runtime inside a click
+   (`clavis.asoc`), the route the Typewright click uses. The click asks for the `unconfined` AppArmor template, because a
+   Java runtime cannot start under the confined one. OpenStore reviews every unconfined click by hand.
+4. The frozen ten-language web build (D-1) also ships as a separate Ubuntu Touch click, labelled "Clavis (reference
+   build)". D-1's freeze stays: no feature lands in it. If the native click passes its device check, the reference click
+   has no reason left to exist and can be dropped.
+
+**Cost.** Each target is a lane to keep green. The Ubuntu Touch click is about 100 MB because it carries a Java runtime.
+Every store listing raises the exposure of the uncleared name (STATUS.md).
+
+**Would reopen it.** The native click failing to start on a phone (AWT needs an X server; Ubuntu Touch gives one through
+Xwayland); the Kotlin pin (D-2) failing to build for iOS; the owner declining the Apple programme.
+
+## D-33 · Every candidate has its own versionCode
+
+**Decision.** `versionCode = MAJOR·1000000 + MINOR·10000 + PATCH·100 + STAGE`, where STAGE is N for alpha.N, 30+N for
+beta.N, 60+N for rc.N and 99 for the final: the numbering the `.msi` already used. `0.1.0-rc.2` is 10062 and `0.1.0` is
+10099. Amends D-16.
+
+**Why.** Under the old scheme (`MAJOR·10000 + MINOR·100 + PATCH`) a candidate and its final shared one code. Play takes
+each code once, so a closed test with a candidate would have forced the final to skip a version.
+
+**Cost.** None yet: nothing has been uploaded, so no installed copy carries an old code. Every new code is above every
+old one. After the first upload the scheme can only grow.
+
+## D-34 · A word is only asked for in a form that was shown
+
+**Decision.** Recall (the cloze, the echo, the "Word due" widget) draws only from scenes where the word stands in a
+written form the learner has already met. When no such scene is left, the word is read again instead of asked.
+
+**Why.** A card is kept per dictionary word. Its other scenes carry a different form a third to a half of the time
+(33 % in Spanish, 45 % in French, 50 % in German, counted over the shipped packs), so a person who met *tengo* could be
+asked to produce *tienes* cold. That is a test of grammar nobody taught.
+
+**Cost.** Recall repeats a scene more often for words seen once. New forms still arrive, through reading.
+
+## D-35 · The learner's record moves as a file
+
+**Decision.** Settings saves the record to a file the person names and opens one back, through each platform's own file
+dialog (Android's document picker, the desktop dialog, the iOS document picker). Copying it as text stays, one tap
+deeper. A record that cannot be read at start-up shows a card with three ways on: try it again, save it as a file, or
+put the card away.
+
+**Why.** `PRIVACY.md` and the store text promised a file, and the code only had the clipboard: a full record does not
+fit an Android clipboard. No permission is needed: the system picker hands over one file.

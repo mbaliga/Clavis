@@ -44,6 +44,9 @@ afterEvaluate {
             exePackageVersion = clavisMsiVersion
         }
         macOS {
+            // The .app image that goes into the .dmg takes this one, not dmgPackageVersion, and jpackage
+            // rejects its leading 0 just the same.
+            packageVersion = clavisDmgVersion
             dmgPackageVersion = clavisDmgVersion
             pkgPackageVersion = clavisDmgVersion
         }
@@ -57,6 +60,15 @@ kotlin {
 
     androidTarget()
     jvm("desktop")
+    // iOS (docs/DECISIONS.md D-32). The static `ComposeApp` framework is linked into the SwiftUI shell in iosApp/ by
+    // the Xcode "Build Kotlin framework" phase (`embedAndSignAppleFrameworkForXcode`). macOS hosts only; on Linux
+    // Gradle skips these targets.
+    listOf(iosArm64(), iosSimulatorArm64()).forEach { target ->
+        target.binaries.framework {
+            baseName = "ComposeApp"
+            isStatic = true
+        }
+    }
 
     sourceSets {
         val desktopMain by getting
@@ -120,7 +132,7 @@ android {
     compileSdk = libs.versions.android.compileSdk.get().toInt()
 
     defaultConfig {
-        applicationId = "io.github.mbaliga.clavis"
+        applicationId = "com.asoc.clavis"
         minSdk = libs.versions.android.minSdk.get().toInt()
         targetSdk = libs.versions.android.targetSdk.get().toInt()
         // versionCode/versionName are set exclusively by the androidComponents.onVariants block
@@ -215,7 +227,7 @@ compose.desktop {
             // packageVersion is set exclusively by the afterEvaluate block above (clavisBaseVersion);
             // no literal fallback is kept here (see the "versioning (release)" block's comment at
             // the top of this file). jpackage on macOS still rejects a leading 0, which is why
-            // clavisDmgVersion (gradle/version.gradle.kts) substitutes MAJOR=1 for the .dmg only.
+            // clavisDmgVersion (gradle/version.gradle.kts) substitutes MAJOR=1 for the .app and the .dmg only.
             description = "Nine languages, one lexicon: offline-first language learning from parallel comics."
             vendor = "mbaliga"
             copyright = "Copyright 2026 mbaliga. App code licensed separately from the CC BY-SA data pack."
@@ -229,7 +241,7 @@ compose.desktop {
                 iconFile.set(project.file("src/desktopMain/resources/icons/clavis.png"))
             }
             macOS {
-                bundleID = "io.github.mbaliga.clavis"
+                bundleID = "com.asoc.clavis"
                 dockName = "Clavis"
                 iconFile.set(project.file("src/desktopMain/resources/icons/clavis.icns"))
             }

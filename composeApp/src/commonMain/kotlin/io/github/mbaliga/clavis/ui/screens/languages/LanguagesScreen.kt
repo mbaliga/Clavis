@@ -62,7 +62,7 @@ import io.github.mbaliga.clavis.ui.theme.ClavisTheme
 /** Copy for the Languages catalogue (product-spec §3.7.13, §4). */
 object LanguagesCopy {
     const val H2 = "Languages"
-    const val INTRO = "Speaking practice is heavier than reading, so one speaking language per family is the honest default — the rest you'll learn to read and recognise."
+    const val INTRO = "Languages set to speak come up more often than those set to read, and off ones wait with their words kept. One speak in each family is the default, so close relatives do not blur together."
     const val SHEET_TITLE = "Two speaking languages in one family?"
     fun sheetBody(x: String, y: String) =
         "Producing two sibling languages from zero at the same time is the one configuration the research warns against — learners build blends like portuñol, and the closest language becomes the default supplier of words [9][8]. Reading a sibling is cheap and safe, and it is what every intercomprehension programme does [6]. Recommended: keep $x for speaking and read $y."
@@ -82,7 +82,7 @@ object LanguagesCopy {
     }
     const val THIN = "thin"
     fun resting(kept: Int) = "resting · $kept word${if (kept == 1) "" else "s"} kept"
-    fun noVoice(lang: String) = "no permissively licensed voice exists for $lang yet — it uses your device's voice if it has one"
+    fun noVoice(lang: String) = "Clavis has no $lang voice of its own, so it uses your device's, if there is one"
     const val VOICE_NONE = "none on this device"
     const val TAKE_CHECK = "Take the check"
     const val READ_STORY = "Read the comic"
@@ -90,7 +90,7 @@ object LanguagesCopy {
     const val PRESET_NINE = "The nine"
     const val PRESET_ROMANCE = "Romance only"
     const val PRESET_ES_IT = "Just Spanish + Italian"
-    const val NO_FIGURES = "no pack figures yet"
+    const val NO_FIGURES = "no figures for this language"
 
     val FAMILY_LABEL: Map<Family, String> = mapOf(
         Family.ROMANCE to "Romance", Family.GERMANIC to "Germanic", Family.CJK to "China · Japan · Korea", Family.SEMITIC to "Semitic",
@@ -151,7 +151,7 @@ data class Coverage(
             if (ipa != null) parts += "IPA for ${pct(ipa.toDouble() / lemmas)}"
             parts += "recordings for ${audio ?: 0} of $lemmas words"
         }
-        if (sentences != null) parts += if (sentences > 0) "$sentences sentences, ${sentenceAudio ?: 0} with audio" else "no sentences yet"
+        if (sentences != null) parts += if (sentences > 0) "$sentences sentences, ${sentenceAudio ?: 0} with audio" else "no sentences"
         return parts.joinToString(" · ")
     }
 }

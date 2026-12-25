@@ -12,6 +12,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -21,7 +22,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -51,6 +54,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.runtime.CompositionLocalProvider
+import io.github.mbaliga.clavis.core.Copy
 import io.github.mbaliga.clavis.core.Corpus
 import io.github.mbaliga.clavis.core.Lang
 import io.github.mbaliga.clavis.core.Lettering
@@ -99,14 +103,32 @@ fun SceneBox(
     /** Story mode: the "current" balloon is just the first one and must be tappable too. */
     tapCurrent: Boolean = false,
 ) {
-    val bitmap by rememberPageBitmap(images, scene.m)
+    var attempt by remember(scene.m) { mutableIntStateOf(0) }
+    val page by rememberPageImage(images, scene.m, attempt)
+    val bitmap = (page as? PageImage.Shown)?.bitmap
     val info = corpus.pages[scene.m]
     val pageW = info?.width?.takeIf { it > 0 } ?: bitmap?.width ?: 640
     val pageH = info?.height?.takeIf { it > 0 } ?: bitmap?.height ?: 904
-    if (full) {
-        WholePage(bitmap, pageW, pageH, scene, lang, mask, siblings, onTapBalloon, numbers, noHalo, rtl, tapCurrent, modifier)
-    } else {
-        CroppedScene(bitmap, pageW, pageH, scene, lang, mask, mini, rtl, modifier)
+    Box(modifier) {
+        if (full) {
+            WholePage(bitmap, pageW, pageH, scene, lang, mask, siblings, onTapBalloon, numbers, noHalo, rtl, tapCurrent, Modifier)
+        } else {
+            CroppedScene(bitmap, pageW, pageH, scene, lang, mask, mini, rtl, Modifier)
+        }
+        // Loading is a plain grey page for a moment; a failure says so (USABILITY U16). The caption row carries the line either way.
+        if (page == PageImage.Failed && !mini) PageFailed(onRetry = { attempt++ }, modifier = Modifier.align(Alignment.TopCenter))
+    }
+}
+
+@Composable
+private fun PageFailed(onRetry: () -> Unit, modifier: Modifier = Modifier) {
+    val p = ClavisTheme.palette
+    Column(
+        modifier.padding(12.dp).background(p.surface, ClavisShapes.hint).padding(horizontal = 14.dp, vertical = 8.dp).tagged("page-failed"),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(Copy.PAGE_FAILED, style = ClavisTheme.type.small, color = p.ink, textAlign = TextAlign.Center)
+        LinkButton(Copy.PAGE_RETRY, onClick = onRetry, testTag = "page-retry")
     }
 }
 

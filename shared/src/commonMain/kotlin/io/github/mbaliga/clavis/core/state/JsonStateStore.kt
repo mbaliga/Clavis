@@ -73,6 +73,10 @@ class JsonStateStore(
     var lastLoadWasCorrupt: Boolean = false
         private set
 
+    /** Where the last [load] put the document it could not decode; null when it decoded, or could not be moved. */
+    var lastCorruptPath: String? = null
+        private set
+
     /**
      * Directory holding unreadable-document backups and the copies set aside before a reset or an
      * import (`corrupt/`, a sibling of the state file), kept
@@ -109,8 +113,9 @@ class JsonStateStore(
     }
 
     override suspend fun load(): ClavisState? {
-        val bytes = FileIo.read(path) ?: return null
         lastLoadWasCorrupt = false
+        lastCorruptPath = null
+        val bytes = FileIo.read(path) ?: return null
         val state = try {
             merge(json.parseToJsonElement(bytes.decodeToString()).jsonObject)
         } catch (e: Exception) {
@@ -118,7 +123,7 @@ class JsonStateStore(
             // never replaced by the next save.
             extras = emptyMap()
             lastLoadWasCorrupt = true
-            runCatching { FileIo.mkdirs(corruptDir); FileIo.rename(path, corruptPath(clock.now())) }
+            lastCorruptPath = runCatching { corruptPath(clock.now()).also { FileIo.mkdirs(corruptDir); FileIo.rename(path, it) } }.getOrNull()
             freshState(registry, clock.now())
         }
         current = state

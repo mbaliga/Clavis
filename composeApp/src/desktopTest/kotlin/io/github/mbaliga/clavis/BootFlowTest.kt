@@ -9,6 +9,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.runSkikoComposeUiTest
 import io.github.mbaliga.clavis.core.Copy
+import io.github.mbaliga.clavis.ui.screens.onboarding.OB_PICKER_H2
 import io.github.mbaliga.clavis.ui.screens.onboarding.OB_STEPS
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -34,7 +35,7 @@ class BootFlowTest {
             onNodeWithTag("ob-next").performClick()
             waitForIdle()
         }
-        onNodeWithText("Your nine.").assertExists()
+        onNodeWithText(OB_PICKER_H2).assertExists()
         assertEquals(4, store.state.ob)
         onNodeWithTag("ob-begin").performScrollTo().performClick()
         waitForIdle()

@@ -10,6 +10,7 @@ import io.github.mbaliga.clavis.core.Corpus
 import io.github.mbaliga.clavis.core.DayKey
 import io.github.mbaliga.clavis.core.Encounter
 import io.github.mbaliga.clavis.core.ImportLimits
+import io.github.mbaliga.clavis.core.ImportRefusedException
 import io.github.mbaliga.clavis.core.ImportedMedia
 import io.github.mbaliga.clavis.core.Lang
 import io.github.mbaliga.clavis.core.LaneMode
@@ -31,6 +32,7 @@ import io.github.mbaliga.clavis.core.lineOf
 import io.github.mbaliga.clavis.core.sha256Hex
 import io.github.mbaliga.clavis.core.state.FileIo
 import io.github.mbaliga.clavis.core.state.JsonStateStore
+import io.github.mbaliga.clavis.core.widget.WidgetTap
 import io.github.mbaliga.clavis.platform.PlatformServices
 import io.github.mbaliga.clavis.platform.ioDispatcher
 import io.github.mbaliga.clavis.platform.runBlockingCompat
@@ -134,9 +136,11 @@ class ClavisStore(
             engine = ClavisEngine(corpus, registry, st, clock, random, dayKey)
             if (st.view !in VALID_VIEWS) st.view = "learn"
             engine.rollDay(now)
-            val theme = prefs.load().theme
-            _ui.update { it.copy(phase = Phase.Ready, theme = theme, rev = it.rev + 1) }
-            if (stateStore.lastLoadWasCorrupt) toast(Copy.STATE_UNREADABLE) // the unreadable file sits beside the fresh one
+            var ownPrefs = prefs.load()
+            stateStore.lastCorruptPath?.let { ownPrefs = ownPrefs.copy(unreadableCopy = it); prefs.save(ownPrefs) } // the card outlives this run
+            _ui.update { it.copy(phase = Phase.Ready, theme = ownPrefs.theme, unreadableCopy = ownPrefs.unreadableCopy?.takeIf { FileIo.exists(it) }, rev = it.rev + 1) }
+            if (stateStore.lastLoadWasCorrupt) toast(Copy.STATE_UNREADABLE)
+            pendingWidgetTap?.let { pendingWidgetTap = null; openFromWidget(it) } // a widget tap that arrived while the packs loaded
         } catch (e: Throwable) {
             _ui.update { it.copy(phase = Phase.Failed(Copy.couldNotLoad(e.message ?: (e::class.simpleName ?: "unknown error")))) }
         }
@@ -270,7 +274,40 @@ class ClavisStore(
 
     fun setView(v: String) {
         if (!ready || v !in VALID_VIEWS) return
+        go(v)
+        commit { it.copy(colophon = null) }
+    }
+
+    /** The screens [back] returns to, oldest first. Not persisted: after a restart, back leads to Learn. */
+    private val backStack = ArrayList<String>()
+
+    /** Moves to [v]: a dock destination starts afresh, a secondary screen remembers where it was opened from. */
+    private fun go(v: String, from: String = state.view) {
+        if (v in PRIMARY_VIEWS) backStack.clear()
+        else if (v != from) {
+            val seen = backStack.indexOf(v)
+            if (seen < 0) backStack.add(from)
+            else while (backStack.size > seen) backStack.removeAt(backStack.lastIndex) // going back by another road
+        }
         state.view = v
+    }
+
+    /** Lands on [v] with no way back to what was on screen before (a widget tap, the end of a session). */
+    private fun jump(v: String) { backStack.clear(); state.view = v }
+
+    /** True when the open sentences were entered from another screen (Story), so leaving them leaves Media too. */
+    private var sentencesFromElsewhere = false
+
+    /** One step back from a secondary screen (system back, Escape, `Done`): the text or sentences open in Media first, then the screen it was opened from. */
+    fun back() {
+        if (!ready) return
+        if (state.view == "media" && current.mediaOpen != null) { openMedia(null); return }
+        if (state.view == "media" && current.sentencesLane != null) {
+            val leave = sentencesFromElsewhere
+            openSentences(null)
+            if (!leave) return
+        }
+        state.view = if (backStack.isEmpty()) "learn" else backStack.removeAt(backStack.lastIndex)
         commit { it.copy(colophon = null) }
     }
 
@@ -282,7 +319,7 @@ class ClavisStore(
             commit(save = false) { it.copy(colophon = ColophonOverlay(ref)) }
         } else {
             state.refTarget = null
-            state.view = "colophon"
+            go("colophon")
             commit { it.copy(colophon = null) }
         }
     }
@@ -312,7 +349,7 @@ class ClavisStore(
         commit()
     }
 
-    fun finishOnboarding() { state.onboarded = true; state.view = "learn"; commit() }
+    fun finishOnboarding() { state.onboarded = true; jump("learn"); commit() }
     fun replayIntro() { state.ob = 0; state.onboarded = false; commit { it.copy(session = null, enc = null, test = null, colophon = null) } }
 
     // ------------------------------------------------------------------ baseline test (§4)
@@ -360,6 +397,19 @@ class ClavisStore(
         s.blocked?.let { toast(it); return } // every lane resting (D-6): no session, the reason instead
         val enc = encounterUi(s)
         commit { it.copy(session = s, enc = enc, sessionOrigin = origin, test = null, colophon = null) }
+    }
+
+    /**
+     * A session held in [l] from its first encounter (home-screen widgets: "Recall it" and the lane
+     * shortcuts); an ordinary session when [l] is null or not an active lane.
+     */
+    fun startLaneSession(l: Lang?, origin: String = SessionOrigin.WIDGET) {
+        if (!ready) return
+        if (l == null || l !in engine.activeLanes()) { startSession(origin); return }
+        engine.rollDay(now)
+        val s = engine.startLaneSession(l, Copy.HOME_SCREEN, now)
+        s.blocked?.let { toast(it); return }
+        commit { it.copy(session = s, enc = encounterUi(s), sessionOrigin = origin, test = null, colophon = null) }
     }
 
     fun startGameSession() {
@@ -454,19 +504,53 @@ class ClavisStore(
 
     /** Summary actions: `Done` / `See the paths` (optionally switching view). */
     fun endSession(toView: String? = null) {
-        if (toView != null && toView in VALID_VIEWS) state.view = toView
+        if (toView != null && toView in VALID_VIEWS) jump(toView)
         commit { it.copy(session = null, enc = null) }
+    }
+
+    // ------------------------------------------------------------------ home-screen widgets (Android)
+
+    /** A widget tap that arrived before [boot] finished; applied once the store is ready. */
+    private var pendingWidgetTap: WidgetTap? = null
+
+    /**
+     * Lands a home-screen widget tap (docs/widgets.md). Never interrupts: during onboarding, a
+     * baseline check or a live session the app simply comes forward as it was. A finished
+     * session's summary gives way to the destination. Unknown views and words are ignored.
+     */
+    fun openFromWidget(tap: WidgetTap) {
+        if (!ready) { pendingWidgetTap = tap; return }
+        val u = current
+        if (!state.onboarded || u.test != null || (u.session != null && !u.session.done)) return
+        when (tap) {
+            WidgetTap.Open -> Unit
+            is WidgetTap.View -> if (tap.view in VALID_VIEWS) {
+                jump(tap.view)
+                commit { it.copy(session = null, enc = null, colophon = null) }
+            }
+            is WidgetTap.Session -> startLaneSession(tap.lane?.let(::Lang))
+            is WidgetTap.Word -> {
+                val l = Lang(tap.lane)
+                if (corpus.lex[l]?.containsKey(tap.lemma) == true) {
+                    state.cosmos.mode = "depth"
+                    state.cosmos.webFor = "${l.code}|${tap.lemma}" // the Field selects and focuses it (CosmosScreen)
+                }
+                jump("cosmos")
+                commit { it.copy(session = null, enc = null, colophon = null) }
+            }
+        }
     }
 
     // ------------------------------------------------------------------ paths (§6)
 
     fun takeBranch(b: Branch) {
+        val from = state.view
         when (val a = engine.takeBranch(b, now)) {
             is BranchAction.StartTest -> { save(); startTest(a.l) }
-            is BranchAction.OpenStory -> commit()
+            is BranchAction.OpenStory -> { go("story", from); commit() }
             BranchAction.StartGameSession -> { save(); startGameSession() }
             is BranchAction.StartSession -> { save(); startSession(SessionOrigin.BRANCH) }
-            is BranchAction.OpenLetters -> { state.view = "letters"; commit() }
+            is BranchAction.OpenLetters -> { go("letters", from); commit() }
         }
     }
 
@@ -510,7 +594,7 @@ class ClavisStore(
         state.story.lane = l.code
         state.story.ep = sc.e
         state.story.pi = engine.storyPages(l, sc.e).indexOf(sc.m).coerceAtLeast(0)
-        state.view = "story"
+        go("story")
         commit()
     }
 
@@ -533,7 +617,8 @@ class ClavisStore(
 
     /** Sentences mode for a lane (null closes it); lands on the Media view. */
     fun openSentences(l: Lang?) {
-        if (l != null && state.view != "media") state.view = "media"
+        sentencesFromElsewhere = l != null && state.view != "media"
+        if (l != null) go("media")
         commit(save = l != null) { it.copy(sentencesLane = l?.code, mediaOpen = null) }
     }
 
@@ -610,7 +695,7 @@ class ClavisStore(
     }
 
     fun setTheme(mode: ThemeMode) {
-        prefs.save(UiPrefsData(mode))
+        prefs.save(prefs.load().copy(theme = mode))
         commit(save = false) { it.copy(theme = mode) }
     }
 
@@ -619,7 +704,9 @@ class ClavisStore(
     fun exportJson(): String = stateStore.encode(engine.state)
 
     /** Returns true on success; toasts either way (`Restored` / `That doesn't look like a Clavis backup`). */
-    fun importJson(text: String): Boolean = try {
+    fun importJson(text: String): Boolean = importDocument(text).also { toast(if (it) Copy.RESTORED else Copy.NOT_A_BACKUP) }
+
+    private fun importDocument(text: String): Boolean = try {
         discardQueued() // nothing older may land on disk after the imported document
         val st = blocking { stateStore.importJson(text) } // throws before writing when the backup is bad
         engine.state = st
@@ -627,11 +714,51 @@ class ClavisStore(
         engine.rollDay(now)
         commit { it.copy(session = null, enc = null, test = null) }
         flushSaves()
-        toast(Copy.RESTORED)
         true
     } catch (e: Exception) {
-        toast(Copy.NOT_A_BACKUP)
         false
+    }
+
+    /** Writes the learner's record to a file the person places (`services.backup`); toasts what happened, nothing on cancel. */
+    suspend fun saveBackup(day: String) {
+        val files = services.backup ?: return
+        when (files.save("clavis-record-$day.json", exportJson())) {
+            true -> toast(Copy.BACKUP_SAVED)
+            false -> toast(Copy.BACKUP_NOT_SAVED)
+            null -> Unit
+        }
+    }
+
+    /** Opens a saved record and, after a confirm, puts it in place of this one (which is set aside first). */
+    suspend fun openBackup() {
+        val files = services.backup ?: return
+        val text = try { files.open() ?: return } catch (e: ImportRefusedException) { toast(e.message ?: Copy.NOT_A_BACKUP); return }
+        confirm(Confirm(null, Copy.BACKUP_REPLACE, Copy.BACKUP_REPLACE_YES, Copy.CANCEL, destructive = true, onConfirm = { importJson(text) }))
+    }
+
+    // ------------------------------------------------------------------ a record that could not be read (USABILITY U10)
+
+    /** Reads the set-aside record again: a later version of Clavis may manage what this one could not. */
+    fun retryUnreadableCopy() {
+        val text = current.unreadableCopy?.let { FileIo.read(it) }?.decodeToString()
+        if (text != null && importDocument(text)) { dismissUnreadableCopy(); toast(Copy.RESTORED) } else toast(Copy.STILL_UNREADABLE)
+    }
+
+    /** Hands the set-aside record to the person as a file, as it is. */
+    suspend fun saveUnreadableCopy() {
+        val files = services.backup ?: return
+        val text = current.unreadableCopy?.let { FileIo.read(it) }?.decodeToString() ?: return
+        when (files.save("clavis-unreadable-record.json", text)) {
+            true -> toast(Copy.BACKUP_SAVED)
+            false -> toast(Copy.BACKUP_NOT_SAVED)
+            null -> Unit
+        }
+    }
+
+    /** Closes the card; the file itself stays where it is. */
+    fun dismissUnreadableCopy() {
+        prefs.save(prefs.load().copy(unreadableCopy = null))
+        commit(save = false) { it.copy(unreadableCopy = null) }
     }
 
     fun resetAll() {

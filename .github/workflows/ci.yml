@@ -55,6 +55,9 @@ jobs:
           cache-read-only: ${{ github.ref != 'refs/heads/main' }}
           add-job-summary: on-failure
 
+      - name: Linux per-user installer test (no Gradle)
+        run: bash packaging/linux/test-install.sh
+
       - name: Build and test
         run: >
           ./gradlew
@@ -72,7 +75,7 @@ jobs:
           bt="$ANDROID_HOME/build-tools/36.0.0"
           apk=$(ls composeApp/build/outputs/apk/release/*.apk)
           "$bt/zipalign" -c -P 16 -v 4 "$apk" | tail -1
-          "$bt/aapt2" dump badging "$apk" | head -2
+          "$bt/aapt2" dump badging "$apk" | sed -n '1,2p'
 
       - name: Uber-jar headless smoke test (HeadlessException expected, ClassNotFound is a failure)
         run: |
@@ -100,6 +103,17 @@ jobs:
             composeApp/build/outputs/apk/release/*.apk
             composeApp/build/outputs/mapping/release/mapping.txt
           if-no-files-found: error
+          retention-days: 3
+
+      # Every screen of the headless matrix (light, dark, RTL, 2x text; phone and desktop), for a look without a device.
+      - name: Upload the screenshot matrix
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@v7
+        with:
+          name: ui-shots
+          path: build/ui-shots/
+          if-no-files-found: ignore
           retention-days: 3
 
       - name: Upload test and lint reports

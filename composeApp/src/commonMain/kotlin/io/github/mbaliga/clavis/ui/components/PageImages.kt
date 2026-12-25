@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.graphics.ImageBitmap
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -23,6 +24,8 @@ class PageImages(private val bytesFor: suspend (String) -> ByteArray, private va
         mutex.withLock { cache[key] }?.let { touch(key); return it }
         val bmp = try {
             withContext(Dispatchers.Default) { bytesFor(key).decodeToImageBitmap() }
+        } catch (e: CancellationException) {
+            throw e // the scene moved on; that is not a failed page
         } catch (e: Exception) {
             null
         } ?: return null
@@ -40,7 +43,17 @@ class PageImages(private val bytesFor: suspend (String) -> ByteArray, private va
     val size: Int get() = cache.size
 }
 
-/** The page bitmap for [key], null while loading (or if the page is missing from the pack). */
+/** What a scene has of its page: still decoding, the bitmap, or nothing to show (missing from the pack, or undecodable). */
+sealed interface PageImage {
+    data object Loading : PageImage
+    data class Shown(val bitmap: ImageBitmap) : PageImage
+    data object Failed : PageImage
+}
+
+/** The page image for [key]; a new [attempt] tries a failed page again. */
 @Composable
-fun rememberPageBitmap(images: PageImages, key: String): State<ImageBitmap?> =
-    produceState<ImageBitmap?>(images.peek(key), key) { value = images.get(key) }
+fun rememberPageImage(images: PageImages, key: String, attempt: Int = 0): State<PageImage> =
+    produceState(images.peek(key)?.let { PageImage.Shown(it) } ?: PageImage.Loading, key, attempt) {
+        if (value !is PageImage.Shown || images.peek(key) == null) value = PageImage.Loading
+        value = images.get(key)?.let { PageImage.Shown(it) } ?: PageImage.Failed
+    }

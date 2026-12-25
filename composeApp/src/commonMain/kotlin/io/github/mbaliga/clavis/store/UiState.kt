@@ -83,6 +83,8 @@ object SessionOrigin {
     const val POOL = "pool"
     const val BRANCH = "branch"
     const val ANOTHER = "another"
+    /** Started from an Android home-screen widget. */
+    const val WIDGET = "widget"
 }
 
 /**
@@ -109,6 +111,8 @@ data class UiState(
     val mediaOpen: String? = null,
     /** The lane whose Tatoeba sentences are being browsed (Sentences mode), or null. */
     val sentencesLane: String? = null,
+    /** Path of a previous record that could not be read; its card shows until it is dismissed or read after all. */
+    val unreadableCopy: String? = null,
 ) {
     val ready: Boolean get() = phase is Phase.Ready
     /** Onboarding, the baseline test and a live session hide the dock/rail (product-spec §3.3 rule 1). */

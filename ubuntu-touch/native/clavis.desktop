@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Clavis
+Comment=Read a comic in the languages you are learning, and keep the words
+Exec=sh clavis-launch.sh
+Icon=assets/icon.png
+Terminal=false
+X-Lomiri-Touch=true
+X-Ubuntu-Touch=true
+X-Ubuntu-XMir-Enable=true

@@ -27,11 +27,12 @@ of study is the relationship between words, not the word.
 
 ## Status
 
-**Release candidate, version 0.1.0-rc.1; no stable tag yet.** This branch holds the Kotlin Multiplatform
+**Release candidate, version 0.1.0-rc.2; nothing published yet.** The repository holds the Kotlin Multiplatform
 domain layer (`shared/`: corpus model, FSRS-5, selection and grading engines, baseline test, Paths,
-atomic state store — about 180 JVM tests on every target), the parameterised corpus pipeline
+atomic state store — tested on every target), the parameterised corpus pipeline
 (`pipeline/`, with the enrichment stages for etymology, sentences and pronunciations), the Compose
-Multiplatform application shell (`composeApp/`, Android + desktop) and the release engineering below.
+Multiplatform application (`composeApp/`: Android, iPhone and iPad through `iosApp/`, and desktop), the Ubuntu Touch
+clicks (`ubuntu-touch/`) and the release engineering below.
 The generated content packs (comics, lexicon, etymology, sentences, pronunciations — about 22 MB) are
 committed as app resources under `composeApp/src/commonMain/composeResources/files/packs/` so builds are
 reproducible without the corpus (D-3). What is done, what is still pending and who can do it is
@@ -54,6 +55,7 @@ sha256sum -c SHA256SUMS.txt --ignore-missing
 |---|---|---|
 | Android 8.0+ | `clavis-<v>-android.apk` | Universal APK for sideloading. A file named `-unsigned.apk` was built without the maintainer's signing key: Android will not install it over a signed build, nor a signed one over it. The `.aab` is for Google Play only. |
 | Linux x64 | `clavis_<v>_amd64.deb` | `sudo apt install ./clavis_<v>_amd64.deb`, then `clavis` or the menu entry (bundles its own Java 17). |
+| Linux x86_64 / arm64, no root | `clavis-<v>-linux-<arch>.tar.gz` (`x86_64` or `arm64`) | Unpack, then `packaging/linux/install.sh clavis-<v>-linux-<arch>.tar.gz`: installs under `~/.local`, adds a menu entry; `--uninstall` removes it. A `clavis_<v>_arm64.deb` exists for arm64. A Flatpak is built on every pull request and not yet part of a release. |
 | Any OS with a JRE 17+ | `clavis-<v>-<os>-<arch>.jar` | `java -jar clavis-<v>-linux-x64.jar`. Jars are per OS/architecture (each bundles that platform's Skia), not one jar for all. |
 | macOS 11+ (Apple silicon) | `Clavis-<v>-macos-arm64.dmg` | Drag to Applications. **Unsigned builds** (`-unsigned.dmg`): macOS 15 removed the Control-click bypass — double-click once, choose *Done*, then System Settings → Privacy & Security → *Open Anyway* → *Open*. macOS remembers it. |
 | Windows 10/11 x64 | `Clavis-<v>-windows-x64.msi` | Not code-signed yet: SmartScreen shows "Windows protected your PC" → *More info* → *Run anyway*. Upgrades install over the previous version. |
@@ -83,15 +85,16 @@ On a machine whose proxy is rate-limited by Maven Central (HTTP 429 mid-build), 
 `clavis.mirror=true` in `~/.gradle/gradle.properties` to insert the JetBrains and Aliyun mirrors ahead
 of Maven Central — machine-local only, never in the repo or CI (`docs/build-platform.md` §8).
 
-GitHub Actions runs the CI line on every push and pull request and uploads the debug APK, an unsigned
-R8 release APK and the Linux uber-jar; the tag-triggered Release workflow builds the installers on
+GitHub Actions runs the CI line on every push and pull request, and builds the Play bundle, the iPhone and iPad app
+(simulator), the Linux, Ubuntu Touch, macOS and Windows packages on pull requests that touch them; the tag-triggered Release workflow builds the installers on
 their own OS runners and publishes them ([docs/RELEASE.md](docs/RELEASE.md)).
 
 ## Documentation
 
-- [Changelog](CHANGELOG.md) · [Decisions](docs/DECISIONS.md) · [Build platform](docs/build-platform.md)
+- [Changelog](CHANGELOG.md) · [Decisions](docs/DECISIONS.md) · [Build platform](docs/build-platform.md) · [Home-screen widgets](docs/widgets.md)
 - [Concept docs](docs/00-README.md) · [Build plan](docs/10-build-plan.md) · [Pipeline](pipeline/README.md)
 - [Release and signing procedure](docs/RELEASE.md) · [Store listing](docs/STORE-LISTING.md)
+- Platforms: [D-32](docs/DECISIONS.md) · [iPhone and iPad](iosApp/README.md) · [Ubuntu Touch](ubuntu-touch/README.md) · [Linux packages](packaging/linux/README.md) · [Checks on real devices](docs/DEVICE_CHECKS.md)
 - [Third-party notices](THIRD_PARTY_NOTICES.md) · [Privacy](PRIVACY.md) · [Security policy](SECURITY.md) · [Contributing](CONTRIBUTING.md)
 
 ## Licensing

@@ -4,6 +4,45 @@ All notable user-visible, data-format and release-relevant changes to Clavis are
 
 ## [Unreleased]
 
+## [0.1.0-rc.2] - 2026-12-22
+
+Second release candidate. Known pre-release requirements: this is one person's experiment (N=1), not a validated
+pedagogy, and no build of it has been run on a phone, a tablet or a Mac or Windows computer anyone owns.
+
+### First run and learning
+
+- Reworded the first run in plain words: what the app is, what you will be learning, and where to go next. Learn opens with one card that says what the first session is, until you have done it.
+- A word is only asked for in a form you have been shown (D-34). Before, a cloze, an echo or the "Word due" widget could ask for another form of the word.
+- Took jargon and one personal reference ("your Urdu") out of Learn, Letters, Languages, Settings, Story, Texts, Cosmos and the hypotheses screen.
+
+### Fixed
+
+- A comic page that cannot be read says so and offers to try again; the lines under it stay usable. Before, it looked like a page that was still loading (USABILITY U16).
+- Back returns to the screen you came from, several steps deep, and Story keeps its page (U17).
+- A record that cannot be read at start-up gets a card with "Try it again" and "Save it as a file" in place of a two-second message (U10, D-35).
+- Citation numbers in running text answer to a 48 dp touch (U24).
+- Sentences draws rows as they scroll into view, re-ranks only when what you know changes, and no longer checks the disk for every clip on every change (U34).
+- The desktop window opens no larger than the screen it is on.
+- `lineOf` (Japanese and Chinese display, gloss and speech text) no longer depends on a JVM-only regular expression, and strips a line-break gap after a supplementary-plane Han character.
+
+### Added
+
+- Save your record to a file and open it again, on every platform (D-35). Copy-as-text stays.
+- Six Android home-screen widgets: Word due, The pool, Your record, Last dip, Word origins and Your languages (docs/widgets.md, D-31). Word due shows the next word's line with the word gapped, and **Recall it** opens a session with that word first. No permission, no network, no new dependency. While a widget is placed, the app writes their summary to `widgets/glance.json` under `noBackupFilesDir`, outside every backup; removing the last widget deletes it. A widget tap waits for start-up and never interrupts the first run, a check or a session.
+- Domain: `core.widget` with its tests, and `ClavisEngine.startLaneSession`, a session held in one lane that leaves `state.intent` and the Paths log alone.
+
+### Platforms
+
+- Android: application id `com.asoc.clavis`; every candidate has its own versionCode, 10062 for this one (D-33). System-bar icons follow the app's theme. New `signed-release.yml` builds the Play bundle and APK by hand or on a pull request, signs them when the keystore secrets exist and labels them UNSIGNED when they do not. `check-play-build.sh` fails the build on a wrong id, code or target API, on any permission the store answers do not name, and on a store text that is too long.
+- iPhone and iPad: `iosArm64` and `iosSimulatorArm64` targets, a SwiftUI shell (`iosApp/`, `com.asoc.clavis`) and `ios.yml` (domain tests on the simulator, Xcode build, launch on an iPhone and an iPad simulator).
+- Linux: `.deb`, tarball with a per-user installer, and Flatpak, for x86-64 and arm64. Each pull request installs and starts them on a clean runner.
+- Ubuntu Touch: the app itself as a click with its own arm64 Java runtime (`clavis.asoc`), and the frozen ten-language web build as a second click labelled "reference build" (D-32).
+- macOS and Windows: `desktop-installers.yml` builds the `.dmg` and the `.msi` on each pull request, installs them on a clean runner and starts the app. Both are unsigned.
+
+### State migration
+
+- None. The learner document's schema is unchanged. The preferences file gains one optional field, the path of an unreadable copy.
+
 ## [0.1.0-rc.1] - 2026-09-16
 
 ### Domain (`:shared`)

@@ -11,7 +11,11 @@ import kotlinx.serialization.json.Json
  * `theme` key yet). A tiny JSON file next to the state document; losing it costs nothing.
  */
 @Serializable
-data class UiPrefsData(val theme: ThemeMode = ThemeMode.SYSTEM)
+data class UiPrefsData(
+    val theme: ThemeMode = ThemeMode.SYSTEM,
+    /** A record that could not be read and was set aside; kept here until the person dismisses its card, across restarts. */
+    val unreadableCopy: String? = null,
+)
 
 class UiPrefs(private val dirs: AppDirs, private val fileName: String = "ui-prefs.json") {
     private val json = Json { ignoreUnknownKeys = true; isLenient = true }

@@ -102,8 +102,8 @@ object MediaParse {
         init {
             val m = HashMap<String, Pair<String, LexEntry>>()
             for ((lm, e) in lex) {
-                m.putIfAbsent(lm.lowercase(), lm to e)
-                if (e.surface.isNotEmpty()) m.putIfAbsent(e.surface.lowercase(), lm to e)
+                m.getOrPut(lm.lowercase()) { lm to e }
+                if (e.surface.isNotEmpty()) m.getOrPut(e.surface.lowercase()) { lm to e }
             }
             byForm = m
             surfaces = m.keys

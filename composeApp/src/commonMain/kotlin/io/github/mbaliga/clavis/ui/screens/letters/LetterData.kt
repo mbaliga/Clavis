@@ -91,8 +91,8 @@ object LetterData {
     const val ZH_FOOT = "All four are \"ma\" — mother, hemp, horse, to scold. Characters are built from reusable parts (氵 water appears in 河 river, 海 sea), and the same characters power Japanese kanji: learn one, get a discount on the other."
     const val AR_INTRO = "Arabic reads right to left. Letters join like cursive, so shapes shift slightly with position. Short vowels usually aren't written — the readings under words show the consonant skeleton, and you supply vowels as you learn words."
     const val AR_INTRO_BOLD = "right to left"
-    const val AR_FOOT = "The same script writes Urdu (with a few extra letters and a different pen style) — your Urdu is a head start here, and this alphabet is the bridge back to it."
-    fun noPrimer(lang: String) = "No script primer yet for $lang — it comes with its content pack. Until then the comic is still readable page by page in Story, with readings under every word."
+    const val AR_FOOT = "The same script writes Urdu, with a few extra letters and a different pen style: reading one is a head start on the other."
+    fun noPrimer(lang: String) = "Letters covers Japanese, Korean, Chinese and Arabic. For $lang, the comic itself is the place to learn the script: page by page in Story, with each line spoken if your device has a voice."
 
     /** The four scripts the web build ships primers for, in tab order. */
     val PRIMER_TABS: List<String> = listOf("ja", "ko", "zh", "ar")

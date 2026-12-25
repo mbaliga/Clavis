@@ -40,6 +40,7 @@ import io.github.mbaliga.clavis.ui.components.LinkButton
 import io.github.mbaliga.clavis.ui.components.ProgressBar
 import io.github.mbaliga.clavis.ui.components.QuietButton
 import io.github.mbaliga.clavis.ui.components.SoftCard
+import io.github.mbaliga.clavis.ui.components.UnreadableRecordCard
 import io.github.mbaliga.clavis.ui.components.tagged
 import io.github.mbaliga.clavis.ui.nav.ScreenTopBar
 import io.github.mbaliga.clavis.ui.theme.ClavisTheme
@@ -65,6 +66,7 @@ fun LearnScreen(store: ClavisStore, ui: UiState) {
     val resting = lanes.isEmpty() // D-6: every language is OFF — the pool cannot start a session
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).tagged("learn")) {
         ScreenTopBar(store, "")
+        UnreadableRecordCard(store, ui)
         BoxWithConstraints(Modifier.fillMaxWidth().padding(top = 12.dp)) {
             val size = minOf(maxWidth * 0.72f, 290.dp)
             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
@@ -82,13 +84,21 @@ fun LearnScreen(store: ClavisStore, ui: UiState) {
             }
         }
 
+        // First run: what Begin does, and what is being learned. Gone after the first encounter.
+        if (!resting && store.state.log.none { it.type != "test" }) {
+            SoftCard(Modifier.tagged("first-session")) {
+                Eyebrow(Copy.FIRST_SESSION)
+                Text(Copy.firstSession(settings.sessionSize, lanes.map { store.langName(it) }), style = t.body, color = p.ink)
+            }
+        }
+
         // D-14(3): the pedagogically significant switches where the pedagogy happens.
         SoftCard {
             Eyebrow("Languages")
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(bottom = 8.dp)) {
-                Chip("hopping languages", selected = !settings.monoSession, onClick = { store.updateSettings { monoSession = false } })
+                Chip("mix languages", selected = !settings.monoSession, onClick = { store.updateSettings { monoSession = false } })
                 val held = store.state.pin?.let { store.langName(Lang(it)) } ?: "one language"
-                Chip("holding $held", selected = settings.monoSession, onClick = { store.updateSettings { monoSession = true } })
+                Chip("only $held", selected = settings.monoSession, onClick = { store.updateSettings { monoSession = true } })
             }
             for (l in lanes) {
                 val n = store.engine.dueCards(l, now).size
@@ -104,6 +114,7 @@ fun LearnScreen(store: ClavisStore, ui: UiState) {
                 }
                 HairlineDivider()
             }
+            Text(Copy.LANES_GLOSS, style = t.small, color = p.ink2, modifier = Modifier.padding(top = 8.dp))
             LinkButton("More…", onClick = { store.setView("languages") }, contentDescription = "Manage languages")
         }
 

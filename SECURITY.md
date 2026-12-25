@@ -1,6 +1,6 @@
 # Security policy
 
-Clavis keeps learner data on the device, reads text files the user imports, and — only when the user asks — downloads content packs and voices. Security reports are welcome.
+Clavis keeps learner data on the device, reads text files the user imports, and — only when the user taps one — downloads a public recording. Security reports are welcome.
 
 ## Supported versions
 

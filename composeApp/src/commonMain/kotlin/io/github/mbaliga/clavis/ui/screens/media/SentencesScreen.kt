@@ -10,13 +10,14 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -43,7 +44,6 @@ import io.github.mbaliga.clavis.ui.components.H2
 import io.github.mbaliga.clavis.ui.components.HairlineDivider
 import io.github.mbaliga.clavis.ui.components.LaneDot
 import io.github.mbaliga.clavis.ui.components.LinkButton
-import io.github.mbaliga.clavis.ui.components.QuietButton
 import io.github.mbaliga.clavis.ui.components.tagged
 import io.github.mbaliga.clavis.ui.nav.ScreenTopBar
 import io.github.mbaliga.clavis.ui.nav.VIEW_NAMES
@@ -92,52 +92,64 @@ fun SentencesScreen(store: ClavisStore, ui: UiState, l: Lang) {
     val p = ClavisTheme.palette
     val t = ClavisTheme.type
     @Suppress("UNUSED_VARIABLE") val rev = LocalRev.current
-    // null while loading; a failed Result when the pack cannot be parsed (shown as such, not as "none yet")
+    // null while loading; a failed Result when the pack cannot be parsed (shown as such, not as "none")
     val pack by produceState<Result<List<Sentence>>?>(null, l) { value = runCatching { store.sentences(l) } }
-    val ranked = remember(pack, rev) { pack?.getOrNull()?.let { rankSentences(store, l, it) } }
-    var shown by remember(l) { mutableIntStateOf(60) }
+    // 3,000 sentences: ranked again only when the known set changes, not on every commit (USABILITY U34)
+    val known = store.engine.knowledgeKey(l)
+    val ranked = remember(pack, known) { pack?.getOrNull()?.let { rankSentences(store, l, it) } }
+    val gated = remember(ranked) { ranked?.count { it.matched > 0 && it.coverage >= 0.9 } ?: 0 }
     var english by remember(l) { mutableStateOf<Long?>(null) }
     val rtl = store.isRtl(l)
     val wide = rtl || store.info(l)?.script == Script.CJK
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).tagged("view-sentences")) {
-        ScreenTopBar(store, VIEW_NAMES["media"]!!)
-        LinkButton("${backArrow()} ${MediaCopy.SENTENCES_BACK}", onClick = { store.openSentences(null) }, testTag = "sentences-back")
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            LaneDot(laneColour(store, l)); Spacer(Modifier.width(8.dp))
-            H2(MediaCopy.sentencesIn(store.langName(l)))
-        }
-        Text(MediaCopy.SENTENCES_FOOTER, style = t.small, color = p.ink2, modifier = Modifier.padding(top = 6.dp, bottom = 8.dp))
-        when {
-            pack == null -> Text(MediaCopy.SENTENCES_LOADING, style = t.small, color = p.ink3, modifier = Modifier.tagged("sentences-loading"))
-            pack?.isFailure == true -> Text(MediaCopy.sentencesUnreadable(store.langName(l)), style = t.small, color = p.rust, modifier = Modifier.tagged("sentences-failed"))
-            ranked == null || ranked.isEmpty() -> Text(MediaCopy.noSentences(store.langName(l)), style = t.small, color = p.ink2, modifier = Modifier.tagged("sentences-empty"))
-            else -> {
-                val gated = ranked.count { it.matched > 0 && it.coverage >= 0.9 }
-                Text("$gated of ${ranked.size} sentences at ≥ 90% known words", style = t.tiny, color = p.ink3, modifier = Modifier.tagged("sentences-gated"))
-                ranked.take(shown).forEachIndexed { i, r ->
-                    val s = r.s
-                    Column(Modifier.fillMaxWidth().padding(vertical = 8.dp).tagged("sentence-row-$i")) {
-                        CompositionLocalProvider(LocalLayoutDirection provides if (rtl) LayoutDirection.Rtl else LayoutDirection.Ltr) {
-                            Text(
-                                s.text, style = if (wide) t.captionWide.copy(fontSize = t.caption.fontSize) else t.body, color = p.ink,
-                                modifier = Modifier.fillMaxWidth().clickable(role = Role.Button) { english = if (english == s.id) null else s.id }.tagged("sentence-text-$i"),
-                            )
-                        }
-                        Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Chip(pct(r.coverage) + MediaCopy.KNOWN_SUFFIX)
-                            if (r.matched > 0 && r.coverage >= 0.95) Chip(MediaCopy.READABLE_CHIP)
-                            Text("Tatoeba · ${s.audioBy ?: "contributor"}", style = t.tiny, color = p.ink3)
-                        }
-                        val en = s.en
-                        if (english == s.id && !en.isNullOrBlank()) Text(en, style = t.small, color = p.ink2, modifier = Modifier.padding(top = 4.dp).tagged("sentence-en-$i"))
-                        val audio = s.audioUrl?.takeIf { permissive(s.audioLicence) }
-                        AudioRow(store, l, text = s.text, ipa = null, ipaSource = null, audioUrl = audio, audioLicence = s.audioLicence, audioBy = s.audioBy, audioSource = "Tatoeba", modifier = Modifier.padding(top = 4.dp), testTagPrefix = "sentence-audio-$i")
-                    }
-                    HairlineDivider()
+    // a lazy list: only the rows on screen are composed, so the whole pack can be scrolled
+    LazyColumn(Modifier.fillMaxSize().tagged("view-sentences")) {
+        item(key = "head") {
+            Column {
+                ScreenTopBar(store, VIEW_NAMES["media"]!!)
+                LinkButton("${backArrow()} ${MediaCopy.SENTENCES_BACK}", onClick = store::back, testTag = "sentences-back")
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    LaneDot(laneColour(store, l)); Spacer(Modifier.width(8.dp))
+                    H2(MediaCopy.sentencesIn(store.langName(l)))
                 }
-                if (shown < ranked.size) QuietButton(MediaCopy.SHOW_MORE, onClick = { shown += 60 }, modifier = Modifier.padding(top = 10.dp), testTag = "sentences-more")
+                Text(MediaCopy.SENTENCES_FOOTER, style = t.small, color = p.ink2, modifier = Modifier.padding(top = 6.dp, bottom = 8.dp))
+                when {
+                    pack == null -> Text(MediaCopy.SENTENCES_LOADING, style = t.small, color = p.ink3, modifier = Modifier.tagged("sentences-loading"))
+                    pack?.isFailure == true -> Text(MediaCopy.sentencesUnreadable(store.langName(l)), style = t.small, color = p.rust, modifier = Modifier.tagged("sentences-failed"))
+                    ranked.isNullOrEmpty() -> Text(MediaCopy.noSentences(store.langName(l)), style = t.small, color = p.ink2, modifier = Modifier.tagged("sentences-empty"))
+                    else -> Text("$gated of ${ranked.size} sentences at ≥ 90% known words", style = t.tiny, color = p.ink3, modifier = Modifier.tagged("sentences-gated"))
+                }
             }
         }
-        Spacer(Modifier.height(130.dp))
+        itemsIndexed(ranked.orEmpty(), key = { _, r -> r.s.id }) { i, r ->
+            SentenceRow(store, l, i, r, rtl, wide, showEnglish = english == r.s.id, onTap = { english = if (english == r.s.id) null else r.s.id })
+        }
+        item(key = "foot") { Spacer(Modifier.height(130.dp)) }
+    }
+}
+
+@Composable
+private fun SentenceRow(store: ClavisStore, l: Lang, i: Int, r: RankedSentence, rtl: Boolean, wide: Boolean, showEnglish: Boolean, onTap: () -> Unit) {
+    val p = ClavisTheme.palette
+    val t = ClavisTheme.type
+    val s = r.s
+    Column(Modifier.fillMaxWidth()) {
+        Column(Modifier.fillMaxWidth().padding(vertical = 8.dp).tagged("sentence-row-$i")) {
+            CompositionLocalProvider(LocalLayoutDirection provides if (rtl) LayoutDirection.Rtl else LayoutDirection.Ltr) {
+                Box(
+                    Modifier.fillMaxWidth().defaultMinSize(minHeight = 48.dp).clickable(role = Role.Button, onClick = onTap).tagged("sentence-text-$i"),
+                    contentAlignment = Alignment.CenterStart,
+                ) { Text(s.text, style = if (wide) t.captionWide.copy(fontSize = t.caption.fontSize) else t.body, color = p.ink) }
+            }
+            Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                Chip(pct(r.coverage) + MediaCopy.KNOWN_SUFFIX)
+                if (r.matched > 0 && r.coverage >= 0.95) Chip(MediaCopy.READABLE_CHIP)
+                Text("Tatoeba · ${s.audioBy ?: "contributor"}", style = t.tiny, color = p.ink3)
+            }
+            val en = s.en
+            if (showEnglish && !en.isNullOrBlank()) Text(en, style = t.small, color = p.ink2, modifier = Modifier.padding(top = 4.dp).tagged("sentence-en-$i"))
+            val audio = s.audioUrl?.takeIf { permissive(s.audioLicence) }
+            AudioRow(store, l, text = s.text, ipa = null, ipaSource = null, audioUrl = audio, audioLicence = s.audioLicence, audioBy = s.audioBy, audioSource = "Tatoeba", modifier = Modifier.padding(top = 4.dp), testTagPrefix = "sentence-audio-$i")
+        }
+        HairlineDivider()
     }
 }

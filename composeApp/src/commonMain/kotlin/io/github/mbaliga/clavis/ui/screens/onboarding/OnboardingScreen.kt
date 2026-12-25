@@ -36,38 +36,39 @@ import io.github.mbaliga.clavis.ui.components.PrimaryButton
 import io.github.mbaliga.clavis.ui.components.QuietButton
 import io.github.mbaliga.clavis.ui.components.SoftCard
 import io.github.mbaliga.clavis.ui.components.TopBar
+import io.github.mbaliga.clavis.ui.components.UnreadableRecordCard
 import io.github.mbaliga.clavis.ui.components.tagged
 import io.github.mbaliga.clavis.ui.nav.LocalCompact
 import io.github.mbaliga.clavis.ui.screens.settings.setLaneWithFamilyGuard
 import io.github.mbaliga.clavis.ui.theme.ClavisTheme
 import io.github.mbaliga.clavis.ui.theme.ClavisTokens
 
-/** `OB` (template L1504–1509), verbatim; the language picker is step 4 (`S.ob === 4`). */
+/** The intro, in plain words (first-run pass; the web build's wording assumed the reader knew the method). Step 4 is the picker. */
 class ObStep(val glyphs: String, val heading: String, val copy: String)
 
 val OB_STEPS = listOf(
     ObStep(
-        "चाबी · chave · چابی", "Nine languages. One graph.",
-        "Clavis teaches several languages at once through comic bubbles you can almost read — one to three new words at a time, never a wall of vocabulary. The comic is Pepper&Carrot, a libre webcomic that exists in all nine of your languages. [1][4]",
+        "चाबी · chave · چابی", "Several languages, one comic.",
+        "You read short speech bubbles from Pepper&Carrot, a free webcomic, in the languages you choose. Each bubble brings one to three new words, with the English a tap away. [1][4]",
     ),
     ObStep(
         "____", "Tap what you don't know.",
-        "New words come back right before you'd forget them — in a few seconds, then a day, then a week, as questions rather than re-reading. No lessons, no XP. Just short encounters until a word stops needing effort. [2][3]",
+        "Words you meet come back as questions just before you would forget them: after a few minutes, then a day, then a week. You are only asked to recall words you have already read here. [2][3]",
     ),
     ObStep(
-        "es → 日本語 → عربي", "It hops languages on purpose.",
-        "Mixing languages across a session is the method, not a glitch — spacing one language stretches another's memory. In Paths you can see every branch open to you and take one yourself; otherwise Clavis follows wherever you're improving fastest. [2][10]",
+        "es → 日本語 → عربي", "It moves between languages.",
+        "A session mixes your languages, because time away from one helps you remember it. If you would rather keep to a single language, you can do that on the Learn screen. [2][10]",
     ),
     ObStep(
         "62% readable", "Progress is real reading.", // D-18: never a bare percentage
-        "Your progress is the share of the actual comic you can read unaided, per language — and the Cosmos shows every word you've touched as a point of light among the world's languages. Short yes/no tests first, so a language you half-own isn't treated as new. [1][31] " +
-            "A bubble counts as readable when at least 95 of every 100 words in it are ones you hold or are presumed to know — that is the only score. [1]",
+        "Your progress is how much of the comic you could read without help, shown for each language. A bubble counts when at least 95 of every 100 words in it are ones you hold or are presumed to know. [1] " +
+            "If you already know some of a language, a short yes/no check keeps those words from arriving as new. [31]",
     ),
 )
 
-const val OB_PICKER_H2 = "Your nine."
+const val OB_PICKER_H2 = "Choose your languages."
 const val OB_PICKER_COPY =
-    "Speaking practice is heavier than reading, so one speaking language per family is the honest default — the rest you'll learn to read and recognise. Change any of this later in Settings."
+    "These are what you will be learning. Languages set to speak come up more often than those set to read, and off ones wait. Keep to one speak in each family, so close relatives do not blur together. You can change this at any time in Languages."
 const val OB_CHOOSE = "Choose my languages"
 const val OB_NEXT = "Next"
 const val OB_BACK = "Back"
@@ -87,6 +88,7 @@ fun OnboardingScreen(store: ClavisStore, ui: UiState) {
     @Suppress("UNUSED_VARIABLE") val rev = LocalRev.current
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).tagged("onboarding")) {
         TopBar("welcome")
+        UnreadableRecordCard(store, ui)
         if (step < 4) {
             val s = OB_STEPS[step]
             Spacer(Modifier.height(72.dp))
@@ -112,12 +114,11 @@ fun OnboardingScreen(store: ClavisStore, ui: UiState) {
                     .filter { store.sceneCount(it.iso) > 0 }
                 for (info in lanes) {
                     val l = info.iso
-                    val untested = store.state.tests[l.code] == null
                     LaneRow(
                         name = info.name,
                         colour = ClavisTokens.laneColour(info.colour),
                         mode = store.state.laneMode(l),
-                        meta = "${store.sceneCount(l)} bubbles · ${store.family(l)} family" + if (untested) " · untested" else "",
+                        meta = "${store.sceneCount(l)} bubbles · ${store.family(l)} family",
                         onMode = { setLaneWithFamilyGuard(store, l, info.family, it) }, // same R-4 guard as Settings; its confirm is the shell's global dialog
                         testTagPrefix = "lane-${l.code}",
                     )

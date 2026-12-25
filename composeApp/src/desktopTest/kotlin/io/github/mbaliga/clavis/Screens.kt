@@ -71,6 +71,8 @@ fun renderScreen(case: ScreenCase, v: Variant, size: Size, block: ComposeUiTest.
 object Screens {
     val learn = ScreenCase("learn", { TestBoot.onboarded() })
     val onboarding1 = ScreenCase("onboarding-1", { TestBoot.store() })
+    /** The last onboarding step: which languages, and what speak / read / off mean. */
+    val onboardingPicker = ScreenCase("onboarding-picker", { TestBoot.store { it.state.ob = 4 } })
     val settings = ScreenCase("settings", { TestBoot.onboarded { it.state.view = "set" } })
     val you = ScreenCase("you", { TestBoot.onboarded { it.state.view = "you" } })
     val colophon = ScreenCase("colophon", { TestBoot.onboarded { it.state.view = "colophon" } })
@@ -90,6 +92,10 @@ object Screens {
             s.addMedia("Canción de ejemplo", Lang("es"), "lrc", listOf("La casa azul", "El perro duerme"))
         }
     })
+    /** Example sentences, ranked and drawn lazily. */
+    val sentences = ScreenCase("sentences", { TestBoot.onboarded { it.state.view = "media" }.also { it.openSentences(Lang("es")) } }) {
+        waitUntil(timeoutMillis = 30_000) { onAllNodesWithTagPrefix("sentence-row-0").fetchSemanticsNodes().isNotEmpty() }
+    }
     val encounterCropped = ScreenCase("encounter-cropped", { TestBoot.onboarded(seed = 1) { TestBoot.seedDueCloze(it) }.also { it.startSession() } }) { store ->
         val e = store.current.enc?.enc as Encounter.Cloze
         waitUntil(timeoutMillis = 30_000) { store.pageImages.peek(e.sc.m) != null }
@@ -111,8 +117,8 @@ object Screens {
     val learnResting = ScreenCase("learn-resting", { TestBoot.onboarded { s -> for (l in s.registry.order) s.state.lanes[l.code] = LaneMode.OFF } })
 
     val all: List<ScreenCase> = listOf(
-        learn, onboarding1, settings, you, colophon,
-        cosmos, cosmosExplore, paths, pathsMap, letters, story, languages, media, encounterCropped, encounterWholePage,
+        learn, onboarding1, onboardingPicker, settings, you, colophon,
+        cosmos, cosmosExplore, paths, pathsMap, letters, story, languages, media, sentences, encounterCropped, encounterWholePage,
         baselineTest, sessionSummary, learnResting,
     )
 }
