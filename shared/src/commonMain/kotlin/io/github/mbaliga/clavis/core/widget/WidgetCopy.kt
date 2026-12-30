@@ -45,7 +45,8 @@ object WidgetCopy {
     fun nextReturns(time: String): String = "the next word returns $time"
     const val BEGIN = Copy.BEGIN
     const val OPEN_POOL = "Open the pool"
-    fun alsoReady(lang: String, n: Int, atLeast: Boolean): String = "$lang · ${ready(n, atLeast)}"
+    /** The count first: a long language name may be cut, a number may not. */
+    fun alsoReady(lang: String, n: Int, atLeast: Boolean): String = "${ready(n, atLeast)} · $lang"
 
     // ---------- The pool ----------
     const val POOL = "The pool"
@@ -72,6 +73,7 @@ object WidgetCopy {
     const val NO_DIP_YET_LONG = "Your first session's numbers will appear here."
     const val ANOTHER = Copy.ANOTHER
     const val SEE_PATHS = Copy.SEE_PATHS
+    const val PATHS = "Paths"
 
     // ---------- Word origins ----------
     const val ORIGINS = "Word origins"

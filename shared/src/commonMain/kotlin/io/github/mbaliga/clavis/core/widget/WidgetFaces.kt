@@ -108,8 +108,17 @@ sealed interface WidgetTap {
     }
 }
 
-/** A button inside a widget. */
-data class WidgetAction(val label: String, val tap: WidgetTap, val description: String)
+/**
+ * A button inside a widget. [short] replaces [label] when the system text is large ([isLargeText]),
+ * so two buttons still fit side by side; [description] always says the whole thing.
+ */
+data class WidgetAction(val label: String, val tap: WidgetTap, val description: String, val short: String = label)
+
+/**
+ * True from a system font scale at which a phone-wide row no longer holds a name and all its
+ * numbers: the faces then give their short forms, rather than a name or a number cut by "…".
+ */
+fun isLargeText(fontScale: Float): Boolean = fontScale > 1.2f
 
 sealed interface Face {
     /** Where a tap anywhere outside a button lands. */
@@ -119,7 +128,10 @@ sealed interface Face {
     val description: String
 }
 
-/** The `stat` template: [compact] alone at TINY; [label], [value] and [caption] from SMALL up. */
+/**
+ * The `stat` template: [compact] alone at TINY; [label], [value] and [caption] from SMALL up. With
+ * [oneLine] the value shrinks to stay on one line, so a single word or number is never broken.
+ */
 data class TileFace(
     val label: String,
     val value: String,
@@ -127,9 +139,10 @@ data class TileFace(
     val compact: String,
     override val tap: WidgetTap,
     override val description: String,
+    val oneLine: Boolean = false,
 ) : Face
 
-/** The `card` template. */
+/** The `card` template. [bodyOptional] and [wrapLines] say what large text drops and what may take two lines. */
 data class CardFace(
     val label: String,
     val title: String,
@@ -141,11 +154,14 @@ data class CardFace(
     val secondary: WidgetAction?,
     override val tap: WidgetTap,
     override val description: String,
+    val bodyOptional: Boolean = false,
+    val wrapLines: Boolean = false,
 ) : Face
 
-data class ListRow(val start: String, val end: String, val swatch: Long?)
+/** [short] replaces [end] in large text, so the name in [start] keeps its room. */
+data class ListRow(val start: String, val end: String, val swatch: Long?, val short: String = end)
 
-/** The `list` template: a headline and up to five rows. */
+/** The `list` template: a headline and up to five rows. Large text takes [shortHeadline] and drops a [captionOptional] caption. */
 data class ListFace(
     val label: String,
     val headline: String,
@@ -154,6 +170,8 @@ data class ListFace(
     val footer: String?,
     override val tap: WidgetTap,
     override val description: String,
+    val shortHeadline: String = headline,
+    val captionOptional: Boolean = false,
 ) : Face
 
 data class Pad(val title: String, val sub: String, val swatch: Long?, val tap: WidgetTap, val description: String)
@@ -232,7 +250,7 @@ object WidgetFaces {
     fun render(kind: WidgetKind, glance: Glance, clock: FaceClock): WidgetRender {
         val s = when (glance) {
             Glance.Missing -> return message(kind, WidgetCopy.OPEN, WidgetCopy.FIRST_RUN, WidgetTap.Open)
-            Glance.Unreadable -> return message(kind, WidgetCopy.OPEN, WidgetCopy.UNREADABLE, WidgetTap.Open)
+            Glance.Unreadable -> return message(kind, WidgetCopy.OPEN, WidgetCopy.UNREADABLE, WidgetTap.Open, compact = WidgetCopy.OPEN)
             is Glance.Ready -> glance.snapshot
         }
         if (!s.onboarded) return message(kind, WidgetCopy.OPEN, WidgetCopy.NOT_ONBOARDED, WidgetTap.Open)
@@ -271,9 +289,21 @@ object WidgetFaces {
             .map { it.replace(WidgetCopy.MARK_READY, "").replace(WidgetCopy.MARK_STILL, "").replace(Mask.GAP, WidgetCopy.GAP_SPOKEN).trim() }
             .filter { it.isNotEmpty() }.joinToString(". ")
 
-    private fun message(kind: WidgetKind, value: String, text: String, tap: WidgetTap): WidgetRender {
+    /**
+     * Keeps a "·" with what comes before it, and a mark or a number with the short word it belongs
+     * to, when a line wraps. Longer words stay free: joined to them, a line would be wider than a
+     * 2×1 tile and break inside the word.
+     */
+    fun unbroken(s: String): String =
+        s.replace(" · ", "${NBSP}· ").replace("${WidgetCopy.MARK_READY} ", "${WidgetCopy.MARK_READY}${NBSP}")
+            .replace("${WidgetCopy.MARK_STILL} ", "${WidgetCopy.MARK_STILL}${NBSP}").replace(NUMBER_THEN_WORD, "$1${NBSP}")
+
+    private const val NBSP = "\u00A0"
+    private val NUMBER_THEN_WORD = Regex("(?<![/0-9])([0-9]+[+%]?) (?=[a-z]{1,6}(?![a-z]))")
+
+    private fun message(kind: WidgetKind, value: String, text: String, tap: WidgetTap, compact: String = text): WidgetRender {
         val label = title(kind)
-        val tile = TileFace(label, value, text, text, tap, spoken(label, text))
+        val tile = TileFace(label, value, text, compact, tap, spoken(label, text))
         return WidgetRender(tile, tile, tile, tile)
     }
 
@@ -305,8 +335,9 @@ object WidgetFaces {
             label, lane.name, returning, "${WidgetCopy.MARK_READY} ${lane.name} · ${WidgetCopy.count(d.n, d.atLeast)} ready",
             tap, spoken(label, returning),
         )
+        // Two cells wide, the line needs the room: the lane is its label, and the count is short.
         val small = TileFace(
-            label, prompt ?: lane.name, "${WidgetCopy.MARK_READY} $returning", tiny.compact, tap,
+            if (prompt != null) lane.name else WidgetCopy.WORD_DUE, prompt ?: lane.name, WidgetCopy.ready(d.n, d.atLeast), tiny.compact, tap,
             spoken(label, prompt, returning, WidgetCopy.DO_YOU_REMEMBER),
         )
         val medium = CardFace(
@@ -318,8 +349,8 @@ object WidgetFaces {
         val large = medium.copy(
             body = WidgetCopy.DO_YOU_REMEMBER,
             meta = if (prompt != null) "${WidgetCopy.MARK_READY} $returning" else null,
-            lines = others,
-            secondary = WidgetAction(WidgetCopy.OPEN_POOL, WidgetTap.View("learn"), WidgetCopy.OPEN_POOL),
+            lines = others, bodyOptional = true,
+            secondary = WidgetAction(WidgetCopy.OPEN_POOL, WidgetTap.View("learn"), WidgetCopy.OPEN_POOL, short = WidgetCopy.POOL),
             description = spoken(label, prompt, returning, WidgetCopy.DO_YOU_REMEMBER, *others.toTypedArray()),
         )
         return WidgetRender(tiny, small, medium, large)
@@ -337,7 +368,7 @@ object WidgetFaces {
         )
         val small = tiny.copy(
             value = "${WidgetCopy.MARK_STILL} ${WidgetCopy.STILL_POOL_SHORT}",
-            caption = listOfNotNull(WidgetCopy.NOTHING_OVERDUE, next).joinToString(" · "),
+            caption = next ?: WidgetCopy.NOTHING_OVERDUE,
             description = spoken(label, WidgetCopy.STILL_POOL, next),
         )
         val medium = CardFace(
@@ -347,7 +378,7 @@ object WidgetFaces {
         )
         val large = medium.copy(
             body = WidgetCopy.NEW_WORDS_NEXT, meta = next,
-            secondary = WidgetAction(WidgetCopy.OPEN_POOL, tap, WidgetCopy.OPEN_POOL),
+            secondary = WidgetAction(WidgetCopy.OPEN_POOL, tap, WidgetCopy.OPEN_POOL, short = WidgetCopy.POOL),
             description = spoken(label, WidgetCopy.STILL_POOL, WidgetCopy.NEW_WORDS_NEXT, next),
         )
         return WidgetRender(tiny, small, medium, large)
@@ -368,7 +399,7 @@ object WidgetFaces {
         val compact = if (total > 0) "${WidgetCopy.MARK_READY} ${WidgetCopy.readyToReturn(total, atLeast)}" else "${WidgetCopy.MARK_STILL} ${WidgetCopy.STILL_POOL_SHORT}"
         fun rowsSpoken(n: Int) = rows.take(n).map { "${it.start}, ${it.end}" }.toTypedArray()
         val tiny = TileFace(label, headline, caption, compact, tap, spoken(label, compact))
-        val small = TileFace(label, headline, caption, compact, tap, spoken(label, headline, caption))
+        val small = TileFace(label, headline, caption, compact, tap, spoken(label, headline, caption), oneLine = true)
         val medium = ListFace(label, headline, null, rows.take(LIST_ROWS_MEDIUM), null, tap, spoken(label, headline, *rowsSpoken(LIST_ROWS_MEDIUM)))
         val largeCaption = if (total > 0) "${WidgetCopy.readyToReturn(total, atLeast)} ${WidgetCopy.acrossLanguages(k)}" else WidgetCopy.STILL_POOL
         val more = (rows.size - LIST_ROWS_LARGE).takeIf { it > 0 }?.let(WidgetCopy::moreLanguages)
@@ -383,17 +414,17 @@ object WidgetFaces {
         val asOf = WidgetCopy.asOf(clock.time(s.at))
         val tap = WidgetTap.View("you")
         val label = WidgetCopy.RECORD
-        val rows = s.lanes.map { ListRow(it.name, "${WidgetCopy.held(it.held)} · ${WidgetCopy.readable(pct(it.readable))}", it.colour) }
+        val rows = s.lanes.map { ListRow(it.name, "${WidgetCopy.held(it.held)} · ${WidgetCopy.readable(pct(it.readable))}", it.colour, short = WidgetCopy.held(it.held)) }
         fun rowsSpoken(n: Int) = rows.take(n).map { "${it.start}, ${it.end}" }.toTypedArray()
         val heldWords = WidgetCopy.heldWords(held)
         // Held and readable decay with time, so even the one-line tile says when they were true;
         // the date alone fits a 2×1 strip, and a date is never wrong however late the redraw.
         val tiny = TileFace(label, "$held", WidgetCopy.WORDS_HELD, "$heldWords\n${WidgetCopy.asOf(clock.date(s.at))}", tap, spoken(label, heldWords, asOf))
-        val small = TileFace(label, "$held", "${WidgetCopy.WORDS_HELD} · $asOf", heldWords, tap, spoken(label, heldWords, asOf))
-        val medium = ListFace(label, heldWords, null, rows.take(LIST_ROWS_MEDIUM), asOf, tap, spoken(label, heldWords, *rowsSpoken(LIST_ROWS_MEDIUM), asOf))
+        val small = TileFace(label, "$held", "${WidgetCopy.WORDS_HELD} · $asOf", heldWords, tap, spoken(label, heldWords, asOf), oneLine = true)
+        val medium = ListFace(label, heldWords, null, rows.take(LIST_ROWS_MEDIUM), asOf, tap, spoken(label, heldWords, *rowsSpoken(LIST_ROWS_MEDIUM), asOf), shortHeadline = WidgetCopy.held(held))
         val more = (rows.size - LIST_ROWS_LARGE).takeIf { it > 0 }?.let(WidgetCopy::moreLanguages)
-        val footer = listOfNotNull(more, asOf).joinToString(" · ")
-        val large = ListFace(label, heldWords, WidgetCopy.READABLE_MEANS, rows.take(LIST_ROWS_LARGE), footer, tap, spoken(label, heldWords, *rowsSpoken(LIST_ROWS_LARGE), WidgetCopy.READABLE_MEANS, footer))
+        val footer = listOfNotNull(asOf, more).joinToString(" · ")
+        val large = ListFace(label, heldWords, WidgetCopy.READABLE_MEANS, rows.take(LIST_ROWS_LARGE), footer, tap, spoken(label, heldWords, *rowsSpoken(LIST_ROWS_LARGE), WidgetCopy.READABLE_MEANS, footer), captionOptional = true)
         return WidgetRender(tiny, small, medium, large)
     }
 
@@ -417,7 +448,7 @@ object WidgetFaces {
         val newWords = WidgetCopy.newWordsMet(last.newWords)
         val visited = WidgetCopy.languagesVisited(last.languages.size)
         val tiny = TileFace(label, score, WidgetCopy.UNDERSTOOD_OR_RECALLED, title, tap, spoken(label, title, time))
-        val small = TileFace(label, score, "${WidgetCopy.UNDERSTOOD_OR_RECALLED} · $time", title, tap, spoken(label, title, time))
+        val small = TileFace(label, score, "${WidgetCopy.UNDERSTOOD_OR_RECALLED} · $time", title, tap, spoken(label, title, time), oneLine = true)
         val dipLabel = WidgetCopy.lastDipAt(time)
         val medium = CardFace(
             dipLabel, title, null, "$newWords · $visited", emptyList(), null, another, null, tap,
@@ -426,8 +457,8 @@ object WidgetFaces {
         val names = last.languages.joinToString(" · ").takeIf { it.isNotEmpty() }
         val large = CardFace(
             dipLabel, title, newWords, visited, listOfNotNull(names), null, another,
-            WidgetAction(WidgetCopy.SEE_PATHS, WidgetTap.View("paths"), WidgetCopy.SEE_PATHS), tap,
-            spoken(dipLabel, title, newWords, visited, names),
+            WidgetAction(WidgetCopy.SEE_PATHS, WidgetTap.View("paths"), WidgetCopy.SEE_PATHS, short = WidgetCopy.PATHS), tap,
+            spoken(dipLabel, title, newWords, visited, names), wrapLines = true,
         )
         return WidgetRender(tiny, small, medium, large)
     }
@@ -459,7 +490,7 @@ object WidgetFaces {
         val inline = isolated(w.surface, w.rtl)
         val web = WidgetAction(WidgetCopy.SEE_WEB, tap, spoken(WidgetCopy.SEE_WEB, w.surface))
         val tiny = TileFace(label, w.surface, origin, "$inline · ${w.lang}", tap, spoken(label, w.surface, origin))
-        val small = TileFace(label, w.surface, origin, tiny.compact, tap, spoken(label, w.surface, w.reading, origin))
+        val small = TileFace(w.lang, w.surface, origin, tiny.compact, tap, spoken(label, w.surface, w.reading, origin), oneLine = true)
         // The medium card has no body line: the origin leads the meta beside the button ("grew from"
         // and "borrowed from" already say which kind it is), and a reading follows the word as the
         // app writes it elsewhere ("casa", "猫 (neko)").
@@ -469,7 +500,7 @@ object WidgetFaces {
         val rels = w.relations.map { WidgetCopy.relation(isolated(it.surface, it.rtl), it.lang, it.kind) }
         val large = CardFace(
             label, w.surface, origin, w.reading, rels, listOfNotNull(kindWord, source?.let(WidgetCopy::source)).joinToString(" · "),
-            web, null, tap, spoken(label, w.surface, w.reading, origin, *rels.toTypedArray(), kindWord, source),
+            web, null, tap, spoken(label, w.surface, w.reading, origin, *rels.toTypedArray(), kindWord, source), wrapLines = true,
         )
         return WidgetRender(tiny, small, medium, large)
     }
@@ -493,7 +524,7 @@ object WidgetFaces {
             } else {
                 val rest = dues.size - (n - 1)
                 dues.take(n - 1).map { (l, d) -> pad(l, d) } +
-                    Pad(WidgetCopy.MORE, WidgetCopy.moreLanguages(rest), null, tap, spoken(WidgetCopy.MORE, WidgetCopy.moreLanguages(rest)))
+                    Pad(WidgetCopy.MORE, WidgetCopy.languagesCount(rest), null, tap, spoken(WidgetCopy.MORE, WidgetCopy.moreLanguages(rest)))
             }
             return PadsFace(list, tap, spoken(WidgetCopy.LANGUAGES, summary))
         }

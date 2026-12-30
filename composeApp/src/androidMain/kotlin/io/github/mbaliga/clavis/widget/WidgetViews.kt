@@ -15,9 +15,11 @@ import io.github.mbaliga.clavis.core.widget.ListFace
 import io.github.mbaliga.clavis.core.widget.PadsFace
 import io.github.mbaliga.clavis.core.widget.TileFace
 import io.github.mbaliga.clavis.core.widget.WidgetAction
+import io.github.mbaliga.clavis.core.widget.WidgetFaces
 import io.github.mbaliga.clavis.core.widget.WidgetRender
 import io.github.mbaliga.clavis.core.widget.WidgetSize
 import io.github.mbaliga.clavis.core.widget.WidgetTap
+import io.github.mbaliga.clavis.core.widget.isLargeText
 
 /**
  * Binds faces to the widget layouts. No decisions are made here — what to show, at which size,
@@ -59,13 +61,14 @@ internal object WidgetViews {
         return rv
     }
 
-    private fun tile(ctx: Context, f: TileFace) = RemoteViews(ctx.packageName, R.layout.widget_tile).apply {
-        setTextViewText(R.id.widget_value, f.compact)
+    private fun tile(ctx: Context, f: TileFace) = RemoteViews(ctx.packageName, if (largeText(ctx)) R.layout.widget_tile_large_text else R.layout.widget_tile).apply {
+        text(R.id.widget_value, f.compact)
     }
 
     private fun tileTall(ctx: Context, f: TileFace) = RemoteViews(ctx.packageName, R.layout.widget_tile_tall).apply {
         text(R.id.widget_label, f.label)
         text(R.id.widget_value, f.value)
+        setInt(R.id.widget_value, "setMaxLines", if (f.oneLine) 1 else 6)
         text(R.id.widget_caption, f.caption)
     }
 
@@ -79,9 +82,12 @@ internal object WidgetViews {
     private fun cardLarge(ctx: Context, f: CardFace, taps: Taps) = RemoteViews(ctx.packageName, R.layout.widget_card_large).apply {
         text(R.id.widget_label, f.label)
         text(R.id.widget_title, f.title)
-        text(R.id.widget_body, f.body)
+        text(R.id.widget_body, f.body.takeUnless { f.bodyOptional && largeText(ctx) })
         text(R.id.widget_meta, f.meta)
-        LINES.forEachIndexed { i, v -> text(v, f.lines.getOrNull(i)) }
+        LINES.forEachIndexed { i, v ->
+            text(v, f.lines.getOrNull(i))
+            setInt(v, "setMaxLines", if (f.wrapLines) 2 else 1)
+        }
         text(R.id.widget_footer, f.footer)
         action(R.id.widget_primary, f.primary, taps, slot = 1)
         action(R.id.widget_secondary, f.secondary, taps, slot = 2)
@@ -89,14 +95,16 @@ internal object WidgetViews {
 
     private fun list(ctx: Context, f: ListFace, layout: Int, rows: Int) = RemoteViews(ctx.packageName, layout).apply {
         text(R.id.widget_label, f.label)
-        text(R.id.widget_headline, f.headline)
-        if (layout == R.layout.widget_list_large) text(R.id.widget_caption, f.caption)
+        val large = largeText(ctx)
+        // The large list gives its headline a line of its own; the medium one shares it with the label.
+        text(R.id.widget_headline, if (large && layout == R.layout.widget_list_medium) f.shortHeadline else f.headline)
+        if (layout == R.layout.widget_list_large) text(R.id.widget_caption, f.caption.takeUnless { f.captionOptional && large })
         for (i in 0 until rows) {
             val row = f.rows.getOrNull(i)
             setViewVisibility(ROWS[i], if (row == null) View.GONE else View.VISIBLE)
             if (row == null) continue
             setTextViewText(ROW_START[i], row.start)
-            setTextViewText(ROW_END[i], row.end)
+            setTextViewText(ROW_END[i], if (large) row.short else row.end)
             swatch(ROW_SWATCH[i], row.swatch)
         }
         text(R.id.widget_footer, f.footer)
@@ -115,7 +123,7 @@ internal object WidgetViews {
                 if (p == null) continue
                 setTextViewText(PAD_TITLE[i], p.title)
                 setTextViewText(PAD_SUB[i], p.sub)
-                swatch(PAD_SWATCH[i], p.swatch)
+                swatch(PAD_SWATCH[i], p.swatch.takeUnless { largeText(ctx) }) // decoration: the name needs the room
                 setContentDescription(PADS[i], p.description)
                 setOnClickPendingIntent(PADS[i], taps.of(p.tap, slot = 3 + i))
             }
@@ -127,9 +135,11 @@ internal object WidgetViews {
             setViewVisibility(id, View.GONE)
         } else {
             setViewVisibility(id, View.VISIBLE)
-            setTextViewText(id, s)
+            setTextViewText(id, WidgetFaces.unbroken(s))
         }
     }
+
+    private fun largeText(ctx: Context): Boolean = isLargeText(ctx.resources.configuration.fontScale)
 
     /** A lane's identity colour on its dot; no dot when there is no lane. The name beside it carries the meaning. */
     private fun RemoteViews.swatch(id: Int, argb: Long?) {
@@ -147,7 +157,7 @@ internal object WidgetViews {
             return
         }
         setViewVisibility(id, View.VISIBLE)
-        setTextViewText(id, a.label)
+        setTextViewText(id, if (largeText(taps.ctx)) a.short else a.label)
         setContentDescription(id, a.description)
         setOnClickPendingIntent(id, taps.of(a.tap, slot))
     }
@@ -157,7 +167,7 @@ internal object WidgetViews {
      * size class and slot: the intents differ only in their extras, which PendingIntent identity
      * ignores, so a shared code would let one tap's extras overwrite another's.
      */
-    private class Taps(private val ctx: Context, private val id: Int, private val size: WidgetSize) {
+    private class Taps(val ctx: Context, private val id: Int, private val size: WidgetSize) {
         fun of(tap: WidgetTap, slot: Int): PendingIntent {
             val code = (id * WidgetSize.entries.size + size.ordinal) * SLOTS + slot
             return PendingIntent.getActivity(ctx, code, WidgetIntents.open(ctx, tap), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)

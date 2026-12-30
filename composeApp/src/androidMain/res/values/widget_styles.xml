@@ -39,7 +39,7 @@
     </style>
 
     <style name="Widget.Clavis.TitleLarge" parent="Widget.Clavis">
-        <item name="android:textSize">20sp</item>
+        <item name="android:textSize">18sp</item>
     </style>
 
     <style name="Widget.Clavis.Body" parent="Widget.Clavis">

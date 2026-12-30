@@ -4,8 +4,9 @@ Six standard Android App Widgets (`AppWidgetProvider` + `appwidget-provider` XML
 any launcher can host them: Pixel Launcher, One UI, Nova, Orrery Home. They are built from the
 learner's real data, are resizable from 2×1 upward with four layouts each, and follow the app's own
 rules: no network, no new permission, no telemetry, no streaks or urgency (D-13, D-15, D-21), the
-D-18 copy rules, and the quiet palette (D-11). Nothing here has been seen on a device yet: this
-environment has no phone or emulator. Everything a device must confirm is listed at the end.
+D-18 copy rules, and the quiet palette (D-11). They were photographed with made-up content on an
+emulator (Android 15) at six sizes, in light, dark and 150% text on 2026-12-30. No real phone has
+shown them yet; everything a phone must confirm is listed at the end.
 
 ## How the data gets there
 
@@ -61,9 +62,16 @@ every widget collapses to one tappable summary line. When a widget is shorter th
 small cell, a larger font), the list rows and the card's detail lines give way first; the "as of"
 footer and the buttons keep their height (`WidgetStoreTest` checks the layouts for this).
 
+**Nothing but a name or a long line is cut.** Values, labels and one-line tiles shrink or wrap, a
+single word or number never breaks across lines, and a "·" or a number never starts a line on its own
+(`WidgetFaces.unbroken`). From a system font scale above 1.2 (`isLargeText`) the faces use short
+forms: "486 held" without the readable share, "Paths" and "The pool" on the second button, no lane
+dots on the pads. TalkBack always reads the full words. The scale is read when a widget is drawn, so a
+new font size takes effect at the next redraw.
+
 | Widget | Template | TINY | SMALL | MEDIUM | LARGE | Tap |
 |---|---|---|---|---|---|---|
-| **Word due** | `card` (read-only `choice`) | "● Spanish · 3 ready" | the gapped line, "● 3 words ready to return" | label "Word due · Spanish", the gapped line, count, **Recall it** | adds "do you remember?", up to three other lanes with words ready, **Open the pool** | a session held in that lane |
+| **Word due** | `card` (read-only `choice`) | "● Spanish · 3 ready" | the gapped line, "● 3 ready", labelled with the lane | label "Word due · Spanish", the gapped line, count, **Recall it** | adds "do you remember?", up to three other lanes with words ready, **Open the pool** | a session held in that lane |
 | **The pool** | `stat` → `list` | "● 4 words ready to return" / "○ A still pool" | "● 4 ready", "across 2 languages" | headline and three lanes, each "● n ready" or "○ still" | caption, five lanes, "and n more languages" | Learn (the pool) |
 | **Your record** | `stat` → `list` | "412 words held", "as of <date>" | 412, "words held · as of …" | three lanes "120 held · 34% readable", "as of …" | five lanes, what "readable" means, "as of …" | You |
 | **Last dip** | `stat` → `card` | "4/5 understood or recalled" | "4/5", "understood or recalled · <date time>" | label with the date, new words met, languages visited, **Another** | adds the language names and **See the paths** | You; buttons start a session / open Paths |
