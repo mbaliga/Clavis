@@ -380,7 +380,8 @@ class WidgetFacesTest {
 
     @Test fun aLineNeverWrapsBeforeADotOrBetweenANumberAndItsWord() {
         assertEquals("●\u00A0Spanish\u00A0· 12\u00A0ready", WidgetFaces.unbroken("● Spanish · 12 ready"))
-        assertEquals("3\u00A0new words met\u00A0· 2\u00A0languages visited", WidgetFaces.unbroken("3 new words met · 2 languages visited"))
+        assertEquals("3\u00A0new words met\u00A0· 2 languages visited", WidgetFaces.unbroken("3 new words met · 2 languages visited"))
+        assertEquals("11/12 understood or recalled", WidgetFaces.unbroken("11/12 understood or recalled"))
         assertEquals("as of Dec 30, 11:40", WidgetFaces.unbroken("as of Dec 30, 11:40"))
     }
 

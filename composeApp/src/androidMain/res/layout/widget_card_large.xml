@@ -27,6 +27,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:maxLines="4"
+            android:includeFontPadding="false"
             android:ellipsize="end" />
         <TextView
             android:id="@+id/widget_body"
@@ -35,6 +36,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="2dp"
             android:maxLines="3"
+            android:includeFontPadding="false"
             android:ellipsize="end" />
         <TextView
             android:id="@+id/widget_meta"
@@ -42,6 +44,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:maxLines="3"
+            android:includeFontPadding="false"
             android:ellipsize="end" />
         <TextView
             android:id="@+id/widget_line1"
@@ -49,6 +52,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:maxLines="1"
+            android:includeFontPadding="false"
             android:ellipsize="end" />
         <TextView
             android:id="@+id/widget_line2"
@@ -56,6 +60,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:maxLines="1"
+            android:includeFontPadding="false"
             android:ellipsize="end" />
         <TextView
             android:id="@+id/widget_line3"
@@ -63,6 +68,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:maxLines="1"
+            android:includeFontPadding="false"
             android:ellipsize="end" />
     </LinearLayout>
     <TextView

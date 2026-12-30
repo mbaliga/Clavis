@@ -61,14 +61,14 @@ internal object WidgetViews {
         return rv
     }
 
-    private fun tile(ctx: Context, f: TileFace) = RemoteViews(ctx.packageName, R.layout.widget_tile).apply {
+    private fun tile(ctx: Context, f: TileFace) = RemoteViews(ctx.packageName, if (largeText(ctx)) R.layout.widget_tile_large_text else R.layout.widget_tile).apply {
         text(R.id.widget_value, f.compact)
     }
 
     private fun tileTall(ctx: Context, f: TileFace) = RemoteViews(ctx.packageName, R.layout.widget_tile_tall).apply {
         text(R.id.widget_label, f.label)
         text(R.id.widget_value, f.value)
-        setInt(R.id.widget_value, "setMaxLines", if (f.oneLine) 1 else 8)
+        setInt(R.id.widget_value, "setMaxLines", if (f.oneLine) 1 else 6)
         text(R.id.widget_caption, f.caption)
     }
 

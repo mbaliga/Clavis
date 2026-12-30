@@ -289,13 +289,17 @@ object WidgetFaces {
             .map { it.replace(WidgetCopy.MARK_READY, "").replace(WidgetCopy.MARK_STILL, "").replace(Mask.GAP, WidgetCopy.GAP_SPOKEN).trim() }
             .filter { it.isNotEmpty() }.joinToString(". ")
 
-    /** Keeps a "·" with what comes before it, and a mark or a number with the word it belongs to, when a line wraps. */
+    /**
+     * Keeps a "·" with what comes before it, and a mark or a number with the short word it belongs
+     * to, when a line wraps. Longer words stay free: joined to them, a line would be wider than a
+     * 2×1 tile and break inside the word.
+     */
     fun unbroken(s: String): String =
         s.replace(" · ", "${NBSP}· ").replace("${WidgetCopy.MARK_READY} ", "${WidgetCopy.MARK_READY}${NBSP}")
             .replace("${WidgetCopy.MARK_STILL} ", "${WidgetCopy.MARK_STILL}${NBSP}").replace(NUMBER_THEN_WORD, "$1${NBSP}")
 
     private const val NBSP = "\u00A0"
-    private val NUMBER_THEN_WORD = Regex("([0-9][+%]?) (?=[a-z])")
+    private val NUMBER_THEN_WORD = Regex("(?<![/0-9])([0-9]+[+%]?) (?=[a-z]{1,6}(?![a-z]))")
 
     private fun message(kind: WidgetKind, value: String, text: String, tap: WidgetTap, compact: String = text): WidgetRender {
         val label = title(kind)
