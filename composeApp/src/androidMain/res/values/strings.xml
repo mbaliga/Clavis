@@ -33,11 +33,11 @@
     <string name="widget_preview_ready_3">● 3 ready</string>
     <string name="widget_preview_ready_1">● 1 ready</string>
     <string name="widget_preview_still">○ still</string>
-    <string name="widget_preview_record_headline">412 words held</string>
-    <string name="widget_preview_record_es">210 held · 34% readable</string>
-    <string name="widget_preview_record_fr">150 held · 21% readable</string>
-    <string name="widget_preview_record_de">52 held · 6% readable</string>
-    <string name="widget_preview_as_of">as of the last time you left Clavis</string>
+    <string name="widget_preview_record_headline">412 held</string>
+    <string name="widget_preview_record_es">210 held</string>
+    <string name="widget_preview_record_fr">150 held</string>
+    <string name="widget_preview_record_de">52 held</string>
+    <string name="widget_preview_as_of">as of today</string>
     <string name="widget_preview_last_label">Last dip</string>
     <string name="widget_preview_last_title">4/5 understood or recalled</string>
     <string name="widget_preview_last_meta">2 new words met · 2 languages visited</string>

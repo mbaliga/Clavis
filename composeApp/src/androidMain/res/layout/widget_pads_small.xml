@@ -18,15 +18,15 @@
         android:layout_margin="2dp"
         android:minHeight="48dp"
         android:background="@drawable/widget_pad"
-        android:paddingStart="12dp"
-        android:paddingEnd="8dp">
+        android:paddingStart="10dp"
+        android:paddingEnd="4dp">
         <ImageView
             android:id="@+id/widget_pad1_swatch"
             android:layout_width="10dp"
             android:layout_height="10dp"
             android:layout_alignParentStart="true"
             android:layout_centerVertical="true"
-            android:layout_marginEnd="8dp"
+            android:layout_marginEnd="6dp"
             android:importantForAccessibility="no"
             android:src="@drawable/widget_dot" />
         <LinearLayout
@@ -60,15 +60,15 @@
         android:layout_margin="2dp"
         android:minHeight="48dp"
         android:background="@drawable/widget_pad"
-        android:paddingStart="12dp"
-        android:paddingEnd="8dp">
+        android:paddingStart="10dp"
+        android:paddingEnd="4dp">
         <ImageView
             android:id="@+id/widget_pad2_swatch"
             android:layout_width="10dp"
             android:layout_height="10dp"
             android:layout_alignParentStart="true"
             android:layout_centerVertical="true"
-            android:layout_marginEnd="8dp"
+            android:layout_marginEnd="6dp"
             android:importantForAccessibility="no"
             android:src="@drawable/widget_dot" />
         <LinearLayout

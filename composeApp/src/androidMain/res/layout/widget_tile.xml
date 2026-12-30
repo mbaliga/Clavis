@@ -9,8 +9,8 @@
     android:clipToOutline="true"
     android:paddingStart="12dp"
     android:paddingEnd="12dp"
-    android:paddingTop="8dp"
-    android:paddingBottom="8dp"
+    android:paddingTop="4dp"
+    android:paddingBottom="4dp"
     tools:targetApi="31">
     <TextView
         android:id="@+id/widget_value"
@@ -18,7 +18,8 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:gravity="center_vertical|start"
-        android:maxLines="2"
+        android:maxLines="4"
+        android:includeFontPadding="false"
         android:ellipsize="end"
         android:autoSizeTextType="uniform"
         android:autoSizeMinTextSize="12sp"

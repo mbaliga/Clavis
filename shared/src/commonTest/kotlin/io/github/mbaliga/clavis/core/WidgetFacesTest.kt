@@ -21,6 +21,7 @@ import io.github.mbaliga.clavis.core.widget.WidgetSnapshot
 import io.github.mbaliga.clavis.core.widget.WidgetSnapshots
 import io.github.mbaliga.clavis.core.widget.WidgetTap
 import io.github.mbaliga.clavis.core.widget.dueAt
+import io.github.mbaliga.clavis.core.widget.isLargeText
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -164,7 +165,9 @@ class WidgetFacesTest {
                 val r = WidgetFaces.render(kind, glance, clock())
                 for (size in WidgetSize.entries) {
                     val f = assertIs<TileFace>(r.face(size))
-                    assertEquals(text, f.caption); assertEquals(text, f.compact); assertEquals(WidgetTap.Open, f.tap)
+                    assertEquals(text, f.caption)
+                    assertEquals(if (glance == Glance.Missing) text else WidgetCopy.OPEN, f.compact); // the long sentence has no room in one row
+                    assertEquals(WidgetTap.Open, f.tap)
                     assertEquals(WidgetFaces.title(kind), f.label)
                 }
             }
@@ -199,10 +202,11 @@ class WidgetFacesTest {
         assertEquals(WidgetTap.Session("es"), m.primary?.tap); assertEquals(WidgetTap.Session("es"), m.tap)
         assertEquals("● Spanish · 2 ready", assertIs<TileFace>(r.tiny).compact)
         val s = assertIs<TileFace>(r.small)
-        assertEquals("El ${Mask.GAP} come", s.value); assertEquals("● 2 words ready to return", s.caption)
+        assertEquals("El ${Mask.GAP} come", s.value); assertEquals("● 2 ready", s.caption)
+        assertEquals("Spanish", s.label) // two cells wide, the line gets the room
         val l = assertIs<CardFace>(r.large)
         assertEquals("do you remember?", l.body)
-        assertEquals(listOf("French · ● 1 ready"), l.lines) // other lanes with something due, German is still
+        assertEquals(listOf("● 1 ready · French"), l.lines) // other lanes with something due, German is still
         assertEquals(WidgetTap.View("learn"), l.secondary?.tap)
         assertEquals("Word due · Spanish. El blank come. 2 words ready to return. do you remember?", m.description) // no underscores read aloud
     }
@@ -269,6 +273,7 @@ class WidgetFacesTest {
         val m = assertIs<ListFace>(r.medium)
         assertEquals(listOf("120 held · 34% readable", "40 held · 20% readable", "7 held · 1% readable"), m.rows.map { it.end })
         assertEquals("as of T$at", m.footer)
+        assertEquals("167 held", m.shortHeadline); assertEquals(listOf("120 held", "40 held", "7 held"), m.rows.map { it.short }) // large text
         assertEquals(WidgetTap.View("you"), m.tap)
         val l = assertIs<ListFace>(r.large)
         assertEquals(WidgetCopy.READABLE_MEANS, l.caption); assertEquals("as of T$at", l.footer)
@@ -365,12 +370,22 @@ class WidgetFacesTest {
         assertEquals("Spanish. 2 ready. start a session in Spanish", m.pads[0].description)
         val small = assertIs<PadsFace>(three.small)
         assertEquals(listOf("Spanish", WidgetCopy.MORE), small.pads.map { it.title })
-        assertEquals("and 2 more languages", small.pads[1].sub); assertEquals(WidgetTap.View("learn"), small.pads[1].tap)
+        assertEquals("2 languages", small.pads[1].sub); assertEquals(WidgetTap.View("learn"), small.pads[1].tap)
         assertEquals("3 languages · ● 3 ready", assertIs<TileFace>(three.tiny).compact)
         val eight = render(WidgetKind.LANGUAGES, snap(lanes = ('a'..'h').map { lane("x$it", "Lang $it") }, word = null))
         val l = assertIs<PadsFace>(eight.large)
-        assertEquals(6, l.pads.size); assertEquals("and 3 more languages", l.pads.last().sub)
+        assertEquals(6, l.pads.size); assertEquals("3 languages", l.pads.last().sub)
         assertEquals(WidgetFaces.PADS_LARGE, l.pads.size)
+    }
+
+    @Test fun aLineNeverWrapsBeforeADotOrBetweenANumberAndItsWord() {
+        assertEquals("●\u00A0Spanish\u00A0· 12\u00A0ready", WidgetFaces.unbroken("● Spanish · 12 ready"))
+        assertEquals("3\u00A0new words met\u00A0· 2\u00A0languages visited", WidgetFaces.unbroken("3 new words met · 2 languages visited"))
+        assertEquals("as of Dec 30, 11:40", WidgetFaces.unbroken("as of Dec 30, 11:40"))
+    }
+
+    @Test fun largeTextStartsAboveTheUsualSizes() {
+        assertFalse(isLargeText(1f)); assertFalse(isLargeText(1.15f)); assertTrue(isLargeText(1.3f)); assertTrue(isLargeText(1.5f))
     }
 
     // ------------------------------------------------------------------ redraw scheduling

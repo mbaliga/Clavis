@@ -20,15 +20,15 @@
         android:layout_margin="2dp"
         android:minHeight="48dp"
         android:background="@drawable/widget_pad"
-        android:paddingStart="12dp"
-        android:paddingEnd="8dp">
+        android:paddingStart="10dp"
+        android:paddingEnd="4dp">
         <ImageView
             android:id="@+id/widget_pad1_swatch"
             android:layout_width="10dp"
             android:layout_height="10dp"
             android:layout_alignParentStart="true"
             android:layout_centerVertical="true"
-            android:layout_marginEnd="8dp"
+            android:layout_marginEnd="6dp"
             android:importantForAccessibility="no"
             android:src="@drawable/widget_dot" />
         <LinearLayout
@@ -43,7 +43,8 @@
                 style="@style/Widget.Clavis.Body"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:singleLine="true"
+                android:maxLines="2"
+                android:includeFontPadding="false"
                 android:ellipsize="end" />
             <TextView
                 android:id="@+id/widget_pad1_sub"
@@ -63,15 +64,15 @@
         android:layout_margin="2dp"
         android:minHeight="48dp"
         android:background="@drawable/widget_pad"
-        android:paddingStart="12dp"
-        android:paddingEnd="8dp">
+        android:paddingStart="10dp"
+        android:paddingEnd="4dp">
         <ImageView
             android:id="@+id/widget_pad2_swatch"
             android:layout_width="10dp"
             android:layout_height="10dp"
             android:layout_alignParentStart="true"
             android:layout_centerVertical="true"
-            android:layout_marginEnd="8dp"
+            android:layout_marginEnd="6dp"
             android:importantForAccessibility="no"
             android:src="@drawable/widget_dot" />
         <LinearLayout
@@ -86,7 +87,8 @@
                 style="@style/Widget.Clavis.Body"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:singleLine="true"
+                android:maxLines="2"
+                android:includeFontPadding="false"
                 android:ellipsize="end" />
             <TextView
                 android:id="@+id/widget_pad2_sub"
@@ -106,15 +108,15 @@
         android:layout_margin="2dp"
         android:minHeight="48dp"
         android:background="@drawable/widget_pad"
-        android:paddingStart="12dp"
-        android:paddingEnd="8dp">
+        android:paddingStart="10dp"
+        android:paddingEnd="4dp">
         <ImageView
             android:id="@+id/widget_pad3_swatch"
             android:layout_width="10dp"
             android:layout_height="10dp"
             android:layout_alignParentStart="true"
             android:layout_centerVertical="true"
-            android:layout_marginEnd="8dp"
+            android:layout_marginEnd="6dp"
             android:importantForAccessibility="no"
             android:src="@drawable/widget_dot" />
         <LinearLayout
@@ -129,7 +131,8 @@
                 style="@style/Widget.Clavis.Body"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:singleLine="true"
+                android:maxLines="2"
+                android:includeFontPadding="false"
                 android:ellipsize="end" />
             <TextView
                 android:id="@+id/widget_pad3_sub"
@@ -149,15 +152,15 @@
         android:layout_margin="2dp"
         android:minHeight="48dp"
         android:background="@drawable/widget_pad"
-        android:paddingStart="12dp"
-        android:paddingEnd="8dp">
+        android:paddingStart="10dp"
+        android:paddingEnd="4dp">
         <ImageView
             android:id="@+id/widget_pad4_swatch"
             android:layout_width="10dp"
             android:layout_height="10dp"
             android:layout_alignParentStart="true"
             android:layout_centerVertical="true"
-            android:layout_marginEnd="8dp"
+            android:layout_marginEnd="6dp"
             android:importantForAccessibility="no"
             android:src="@drawable/widget_dot" />
         <LinearLayout
@@ -172,7 +175,8 @@
                 style="@style/Widget.Clavis.Body"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:singleLine="true"
+                android:maxLines="2"
+                android:includeFontPadding="false"
                 android:ellipsize="end" />
             <TextView
                 android:id="@+id/widget_pad4_sub"
@@ -192,15 +196,15 @@
         android:layout_margin="2dp"
         android:minHeight="48dp"
         android:background="@drawable/widget_pad"
-        android:paddingStart="12dp"
-        android:paddingEnd="8dp">
+        android:paddingStart="10dp"
+        android:paddingEnd="4dp">
         <ImageView
             android:id="@+id/widget_pad5_swatch"
             android:layout_width="10dp"
             android:layout_height="10dp"
             android:layout_alignParentStart="true"
             android:layout_centerVertical="true"
-            android:layout_marginEnd="8dp"
+            android:layout_marginEnd="6dp"
             android:importantForAccessibility="no"
             android:src="@drawable/widget_dot" />
         <LinearLayout
@@ -215,7 +219,8 @@
                 style="@style/Widget.Clavis.Body"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:singleLine="true"
+                android:maxLines="2"
+                android:includeFontPadding="false"
                 android:ellipsize="end" />
             <TextView
                 android:id="@+id/widget_pad5_sub"
@@ -235,15 +240,15 @@
         android:layout_margin="2dp"
         android:minHeight="48dp"
         android:background="@drawable/widget_pad"
-        android:paddingStart="12dp"
-        android:paddingEnd="8dp">
+        android:paddingStart="10dp"
+        android:paddingEnd="4dp">
         <ImageView
             android:id="@+id/widget_pad6_swatch"
             android:layout_width="10dp"
             android:layout_height="10dp"
             android:layout_alignParentStart="true"
             android:layout_centerVertical="true"
-            android:layout_marginEnd="8dp"
+            android:layout_marginEnd="6dp"
             android:importantForAccessibility="no"
             android:src="@drawable/widget_dot" />
         <LinearLayout
@@ -258,7 +263,8 @@
                 style="@style/Widget.Clavis.Body"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:singleLine="true"
+                android:maxLines="2"
+                android:includeFontPadding="false"
                 android:ellipsize="end" />
             <TextView
                 android:id="@+id/widget_pad6_sub"

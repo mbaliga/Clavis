@@ -14,7 +14,9 @@
         android:id="@+id/widget_label"
         style="@style/Widget.Clavis.Label"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content" />
+        android:layout_height="wrap_content"
+        android:singleLine="false"
+        android:maxLines="2" />
     <TextView
         android:id="@+id/widget_value"
         style="@style/Widget.Clavis.Value"
@@ -22,16 +24,16 @@
         android:layout_height="0dp"
         android:layout_weight="1"
         android:gravity="center_vertical|start"
-        android:maxLines="3"
+        android:maxLines="8"
         android:ellipsize="end"
         android:autoSizeTextType="uniform"
-        android:autoSizeMinTextSize="14sp"
+        android:autoSizeMinTextSize="12sp"
         android:autoSizeMaxTextSize="24sp" />
     <TextView
         android:id="@+id/widget_caption"
         style="@style/Widget.Clavis.Meta"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:maxLines="3"
+        android:maxLines="5"
         android:ellipsize="end" />
 </LinearLayout>
